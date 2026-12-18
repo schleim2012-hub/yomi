@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050607" />
+  <title>YOMI</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <div id="stage" class="stage">
+      <!-- Front View -->
+      <div id="view-front" class="view view-front">
+        <div id="corridor-wrap" class="corridor-wrap">
+          <img id="scene-img" class="scene-media" src="assets/scene_guard.png" alt="" draggable="false" />
+          <video id="scene-video" class="scene-media hidden" playsinline muted loop preload="auto"></video>
+          <div id="corridor-tint" class="corridor-tint"></div>
+        </div>
+
+        <div id="door-window" class="door-window">
+          <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
+          <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
+        </div>
+
+        <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
+
+        <div id="led-panel" class="led-panel" aria-live="polite">
+          <span id="led-arrow" class="led-arrow">▼</span>
+          <span id="led-floor" class="led-floor">B1</span>
+        </div>
+
+        <div id="status-leds" class="status-leds" aria-hidden="true">
+          <span id="led-power" class="mini-led on" title="Strom"></span>
+          <span id="led-ward" class="mini-led" title="Schutz"></span>
+          <span id="led-curse" class="mini-led" title="Störung"></span>
+        </div>
+      </div>
+
+      <!-- Side View (Fuse Box & Rusted Mirror) -->
+      <div id="view-side" class="view view-side">
+        <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
+        <button id="btn-mirror" class="hotspot-mirror" type="button" aria-label="Spiegel berühren"></button>
+        <button id="btn-lever" class="hotspot-lever" type="button" aria-label="Not-Hebel ziehen">
+          <span id="lever-led" class="lever-led"></span>
+          <span class="lever-label">NOT-HEBEL</span>
+        </button>
+      </div>
+
+      <div id="flicker-layer" class="flicker-layer"></div>
+      <div id="grain-layer" class="grain-layer"></div>
+      <div id="vignette-layer" class="vignette-layer"></div>
+    </div>
+
+    <!-- Minimal Diegetic Touch Controls -->
+    <div id="hud" class="hud hidden">
+      <button id="tab-side" class="edge-tab edge-tab-right" type="button" aria-label="Sicherungskasten">
+        <span id="tab-side-dot" class="tab-dot"></span>
+        <span class="tab-text">SICHERUNG ›</span>
+      </button>
+      <button id="tab-front" class="edge-tab edge-tab-left hidden" type="button" aria-label="Zurück zur Tür">
+        <span class="tab-text">‹ TÜR</span>
+      </button>
+
+      <div id="whisper" class="whisper"></div>
+
+      <div id="close-housing" class="close-housing">
+        <div id="jam-ticks" class="jam-ticks" aria-hidden="true">
+          <span class="jtick"></span><span class="jtick"></span><span class="jtick"></span>
+          <span class="jtick"></span><span class="jtick"></span><span class="jtick"></span>
+        </div>
+        <button id="btn-close" class="btn-close" type="button" aria-label="Tür schließen">
+          <span id="close-led" class="close-led"></span>
+          <span class="close-icon">▶|◀</span>
+          <span class="close-text">ZU</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Minimalist Photorealistic Title Screen -->
+    <div id="title-screen" class="overlay title-screen">
+      <div class="title-inner">
+        <div class="title-run-tag">PROJECT</div>
+        <h1 class="title-logo">YOMI</h1>
+        <p class="title-sub">NUR NACH UNTEN</p>
+        <button id="btn-start" class="btn-metal" type="button">EINSTEIGEN</button>
+        <p class="title-hint">Tür-Knopf unterm Daumen · Nach rechts wischen für Sicherungskasten</p>
+      </div>
+    </div>
+
+    <!-- Cryptic Endless Dream-Scale Transition -->
+    <div id="dream-screen" class="overlay dream-screen hidden">
+      <div class="dream-inner">
+        <div id="dream-run" class="dream-run">FAHRT 02</div>
+        <canvas id="dream-canvas" width="260" height="260"></canvas>
+        <div id="dream-code" class="dream-code">S50 · M50 · L10</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
