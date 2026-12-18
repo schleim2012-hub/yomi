@@ -85,3 +85,34 @@ Der Fahrstuhl fährt **immer nur nach unten**. Jede Interaktion (wen du reinläs
    - Als APK direkt auf Petes Samsung Galaxy S26 Ultra testen.
 2. **Phase 2 — Ausbau:**
    - Eigenes Konto auf `theresanaiforthat.com` für 30–50+ einheitliche fotorealistische 8-Sekunden-Clips über alle Tiefen & Traum-Zustände, Fahrstuhl-Mutationen, Spiegel-Effekte, seltene Ereignisse und Sound-Feinschliff.
+
+---
+
+## 7. Harte Korrektur-Regeln (Pete, 2026-12-18 — zwingend ab v0.2!)
+
+1. **NULL künstliche UI, NULL Text-Tipps, NULL eingefügte Buttons:**
+   - Alle drübergelegten HTML-Buttons (runder `ZU`-Knopf), schwebende Schilder (`SICHERUNG >`) und erklärende Textzeilen am unteren Bildrand fliegen komplett raus.
+   - Alles, was man antippt, ist **echter, fotografierter Bestandteil der Fahrstuhl-Kabine**: der reale Tür-Schließen-Knopf und die echten Etagen-Nummern direkt auf der Metall-Bedienleiste rechts neben der Tür.
+2. **Echte Kabinen-Wände per Links-/Rechts-Wisch:**
+   - **Mitte:** Blick durch die Fahrstuhltür in den Flur.
+   - **Wisch zur einen Seite:** Echte Kabinenwand mit einer **Etagen-Karte / Verästelungs-Tafel**, die **nach unten in Verästelungen** weggeht (wie ein unterirdischer Stammbaum/Abstieg, der still zeigt, in welche Tiefen und Zweige man geraten ist).
+   - **Wisch zur anderen Seite:** Echte Kabinenwand mit einem **Notfall-Kasten / Hebel** (genaue Funktion wird noch sauber und stimmig ausgearbeitet).
+3. **Pure Entscheidung & Psychologie statt „Game-Kram“:**
+   - Man kann im Spiel bewusst fast nichts tun außer **wahrnehmen und sich entscheiden**.
+   - **Psychologie tief einfließen lassen** (tiefenpsychologische Traumlogik, unbewusste Muster, Symbole, Wiederholungen, veränderte Wahrnehmung je nach eigenem Verhalten, kein Erklären, kein Händchenhalten).
+
+---
+
+## 8. Psychoakustik & Produktions-Mix (Pete, 2026-12-18)
+
+- **60 % des Erlebnisses entsteht über das Hören:**
+  - Kopfhörer-Hinweis am Start (damit Tiefbass und Stereo-/Rückraum-Geräusche voll wirken).
+  - Tiefbass-Grunddruck (25–50 Hz) + leichte Frequenz-Schwebungen (z. B. 50 / 51,5 Hz), endloser Abwärts-Ton (Shepard-Effekt) beim Hinunterfahren, schleichende Verstimmung von *Bing*, Brummen und Hall über tiefere Etagen und Fahrten.
+  - Harter Raum-Kontrast zwischen **Tür zu** (trockener, enger Metallkasten) und **Tür auf** (voller Flur-Hall, Tropfen, Liminal-Echo, gedämpfte Durchsagen, verzerrte Fahrstuhlmusik oder Regen/Windspiel).
+  - **Totenstille** als Schockmoment kurz vor Gefahren.
+  - Echte organische Aufnahmen / Sound-Effekte (ElevenLabs / CC0-Film-Samples) statt billiger Synthesizer, im Spiel live per Frequenz/Hall/Verstimmung moduliert.
+- **Smarter Bild-/Video-Mix (fotorealistisch ohne Kosten-/Größen-Explosion):**
+  - Echte 8-Sekunden-KI-Videos gezielt für bewegungsstarke Gänsehaut-Momente (Sprints, Gehen bis an die Tür).
+  - Foto-Flure + freigestellte 2D-Foto-Figuren mit subtiler Bewegung (Atmen, Kopfneigung, passender Bodenschatten & Farblook) für ruhige/hintere Szenen.
+  - 3–4 Einzelbilder im Blackout-Schnitt für Bewegung im Dunkeln.
+  - Wiederverwendbare Flur-Mutationen (anderes Licht, Nebel, Sound, Details) statt alles komplett neu zu bauen.
