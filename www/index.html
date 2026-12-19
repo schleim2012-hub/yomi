@@ -14,10 +14,12 @@
       <!-- Durchgehende 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
       <div id="cabin-viewport" class="cabin-viewport">
         <div id="cabin-rig" class="cabin-rig">
-          <!-- FRONTWAND: Türen, Flur dahinter, LED-Anzeige, physisches Metall-Bedienfeld -->
+          <!-- FRONTWAND: Türen, 2.5D-Tiefen-Flur (WebGL + 480p-Videos), LED-Anzeige, physisches Metall-Bedienfeld -->
           <div id="wall-front" class="cabin-wall wall-front">
             <div id="corridor-wrap" class="corridor-wrap">
-              <img id="scene-img" class="scene-media" src="assets/scene_chase_woman.png" alt="" draggable="false" />
+              <img id="scene-img" class="scene-media" src="assets/scene_wheelchair_empty.png" alt="" draggable="false" />
+              <video id="scene-video" class="scene-video hidden" muted playsinline preload="auto"></video>
+              <canvas id="corridor-webgl" class="corridor-webgl" aria-hidden="true"></canvas>
               <div id="corridor-tint" class="corridor-tint"></div>
               <div id="shaft-veil" class="shaft-veil"></div>
             </div>
@@ -25,8 +27,10 @@
             <div id="door-window" class="door-window">
               <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
               <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
+              <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
             </div>
 
+            <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
             <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
 
             <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
@@ -34,6 +38,13 @@
             <div id="led-panel" class="led-panel">
               <span id="led-arrow" class="led-arrow">▼</span>
               <span id="led-floor" class="led-floor">B1</span>
+            </div>
+
+            <!-- 3 winzige physische Kontroll-Lämpchen im Metall-Bedienfeld rechts (zeigen gerettete Menschen ohne Text) -->
+            <div id="rescue-leds" class="rescue-leds" aria-hidden="true">
+              <span class="rescue-led" data-idx="0"></span>
+              <span class="rescue-led" data-idx="1"></span>
+              <span class="rescue-led" data-idx="2"></span>
             </div>
 
             <!-- Physische Touch-Zonen direkt auf der fotografierten Bedientafel rechts -->
@@ -68,7 +79,7 @@
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- Decke & Boden der 3D-Kabine (verhindert Lücken beim Kopfdrehen) -->
+          <!-- Decke & Boden der 3D-Kabine -->
           <div class="cabin-cap wall-ceil" aria-hidden="true"></div>
           <div class="cabin-cap wall-floor" aria-hidden="true"></div>
         </div>
@@ -87,16 +98,17 @@
         <video id="dream-clip-video" class="dream-clip-video" playsinline muted preload="auto"></video>
       </div>
 
-      <!-- Blend-Blitz (lautlose graue Gestalt) & Flackern & 35mm-Filmkorn -->
+      <!-- Blend-Blitz (lautlose graue Gestalt), Flackern & 35mm-Filmkorn -->
       <div id="white-flash" class="white-flash" aria-hidden="true"></div>
       <div id="flicker-layer" class="flicker-layer" aria-hidden="true"></div>
       <div id="grain-layer" class="grain-layer" aria-hidden="true"></div>
       <div id="vignette-layer" class="vignette-layer" aria-hidden="true"></div>
     </div>
 
-    <!-- Minimalistischer Startbildschirm: NUR Name YOMI über echtem 480p-Loop-Video -->
+    <!-- Minimalistischer Startbildschirm: NUR YOMI über 480p-Loop-Video + japanischem Psycho-Horror-Intro-Soundtrack -->
     <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI starten">
       <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" poster="assets/video/title_poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+      <audio id="intro-audio" src="assets/sfx/intro_horror_drone.mp3" loop preload="auto"></audio>
       <div class="title-scrim" aria-hidden="true"></div>
       <h1 class="title-logo">YOMI</h1>
     </div>
@@ -111,6 +123,7 @@
     </div>
   </div>
 
+  <script src="depth-webgl.js"></script>
   <script src="audio.js"></script>
   <script src="app.js"></script>
 </body>

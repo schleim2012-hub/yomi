@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     Map<String, String> h = new HashMap<String, String>();
     h.put("Access-Control-Allow-Origin", "*");
     h.put("Cache-Control", "no-cache");
+    h.put("Accept-Ranges", "bytes");
     try {
       InputStream in = getAssets().open(a);
       ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -57,7 +58,9 @@ public class MainActivity extends Activity {
       int n;
       while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
       in.close();
-      return new WebResourceResponse(m, enc, 200, "OK", h, new ByteArrayInputStream(bo.toByteArray()));
+      byte[] data = bo.toByteArray();
+      h.put("Content-Length", String.valueOf(data.length));
+      return new WebResourceResponse(m, enc, 200, "OK", h, new ByteArrayInputStream(data));
     } catch (Exception e) {
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
     }
