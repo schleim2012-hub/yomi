@@ -728,6 +728,84 @@ window.YomiAudio = (function () {
 
   // Silence-first! Only subtle momentary room air on liminal/pleasant; NO constant dread drone carpet!
   
+  
+  function playDoorRustCreak() {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(148, t);
+    osc.frequency.linearRampToValueAtTime(196, t + 0.38);
+    osc.frequency.linearRampToValueAtTime(122, t + 0.85);
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(420, t);
+    bp.Q.setValueAtTime(7.5, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.92);
+    osc.connect(bp); bp.connect(g); g.connect(cabinBus);
+    osc.start(t); osc.stop(t + 0.95);
+  }
+
+  function playSensorBounce() {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    // Crisp metallic relay clack + short reverse-motor hum
+    [0, 0.08].forEach((off, i) => {
+      const o = c.createOscillator();
+      o.type = "square";
+      o.frequency.setValueAtTime(i === 0 ? 520 : 280, t + off);
+      o.frequency.exponentialRampToValueAtTime(90, t + off + 0.06);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.18, t + off);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.07);
+      o.connect(g); g.connect(cabinBus);
+      o.start(t + off); o.stop(t + off + 0.08);
+    });
+  }
+
+  function playOutsideSlam() {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    const sub = c.createOscillator();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(86, t);
+    sub.frequency.exponentialRampToValueAtTime(24, t + 0.34);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    sub.connect(g); g.connect(cabinBus);
+    sub.start(t); sub.stop(t + 0.40);
+    playGlassSlam();
+  }
+
+  function playCeilingOutage() {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(cabinBus);
+    o.start(t); o.stop(t + 0.18);
+  }
+
+  function setDoorGapAcoustics(gap01) {
+    const c = ensure();
+    if (!c || paused || !corridorBus) return;
+    const g = Math.max(0.06, Math.min(1, gap01));
+    try { corridorBus.gain.setTargetAtTime(0.18 + g * 0.82, c.currentTime, 0.08); } catch (_) {}
+  }
+
   function playLateralRail(dir) {
     const c = ensure();
     if (!c || paused) return;
@@ -875,6 +953,11 @@ window.YomiAudio = (function () {
     playWhisperGlass,
     playFlickerSnap,
     playThud,
+    playDoorRustCreak,
+    playSensorBounce,
+    playOutsideSlam,
+    playCeilingOutage,
+    setDoorGapAcoustics,
     playLateralRail,
     playDreamcoreChime,
     playLinkPulse,

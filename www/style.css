@@ -1238,3 +1238,165 @@ video.video-ready {
     ),
     url("assets/shaft_wall.jpg") !important;
 }
+
+/* ========== YOMI v2.5 — Japanese Horror Auteur: Living Doors, Plaque, Mirror Breath & Diary ========== */
+.capacity-plaque {
+  position: absolute;
+  left: 50%;
+  top: 13.8%;
+  transform: translateX(-50%);
+  z-index: 8;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(22, 26, 28, 0.90) 0%, rgba(10, 13, 14, 0.94) 100%);
+  border: 1px solid rgba(155, 170, 168, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.72);
+  color: rgba(196, 208, 205, 0.78);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+  transition: color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.capacity-plaque.overload {
+  color: rgba(255, 138, 128, 0.95);
+  border-color: rgba(235, 72, 62, 0.55);
+  box-shadow: inset 0 0 8px rgba(210, 32, 28, 0.32), 0 0 12px rgba(210, 32, 28, 0.36);
+}
+.plaque-sep { opacity: 0.45; }
+
+/* Cold condensation frost & wet evaporating handprint on closed door glass (outside_slam) */
+.glass-frost {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 32% 48% at 28% 42%, rgba(205, 232, 238, 0.30) 0%, rgba(165, 198, 206, 0.12) 55%, transparent 80%),
+    radial-gradient(ellipse 32% 48% at 72% 44%, rgba(205, 232, 238, 0.34) 0%, rgba(165, 198, 206, 0.14) 55%, transparent 80%);
+  transition: opacity 0.65s ease;
+}
+.glass-frost.active { opacity: 1; }
+.frost-handprint {
+  position: absolute;
+  left: 61%;
+  top: 34%;
+  width: 24%;
+  height: 22%;
+  opacity: 0;
+  transform: rotate(-9deg) scale(0.92);
+  background:
+    radial-gradient(ellipse 36% 42% at 50% 62%, rgba(12, 16, 18, 0.82) 0%, rgba(12, 16, 18, 0.50) 58%, transparent 78%),
+    radial-gradient(ellipse 11% 34% at 28% 30%, rgba(12, 16, 18, 0.78) 0%, transparent 74%),
+    radial-gradient(ellipse 10% 38% at 42% 20%, rgba(12, 16, 18, 0.80) 0%, transparent 74%),
+    radial-gradient(ellipse 10% 40% at 56% 18%, rgba(12, 16, 18, 0.80) 0%, transparent 74%),
+    radial-gradient(ellipse 10% 34% at 70% 28%, rgba(12, 16, 18, 0.74) 0%, transparent 74%),
+    radial-gradient(ellipse 14% 24% at 18% 58%, rgba(12, 16, 18, 0.70) 0%, transparent 74%);
+  filter: blur(1.4px);
+  transition: opacity 0.18s ease, transform 0.22s ease;
+}
+.glass-frost.handprint .frost-handprint {
+  opacity: 0.94;
+  transform: rotate(-9deg) scale(1);
+}
+
+/* Soft warm-white daylight bloom spilling into the dark steel cabin on ▲ Dreamcore floors */
+.dreamcore-bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 72% 76% at 50% 48%, rgba(255, 252, 238, 0.32) 0%, rgba(190, 240, 255, 0.14) 48%, transparent 82%);
+  mix-blend-mode: screen;
+  transition: opacity 1.1s ease;
+}
+.dreamcore-bloom.active { opacity: 1; }
+
+/* 1.2s overhead fluorescent light outage: cabin sinks into near-black leaving only LED & corridor glow */
+.ceiling-blackout {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 52% 66% at 50% 52%, rgba(0, 0, 0, 0.28) 0%, rgba(2, 3, 4, 0.92) 72%, rgba(0, 0, 0, 0.98) 100%);
+  transition: opacity 0.08s linear;
+}
+.ceiling-blackout.active { opacity: 1; }
+
+/* Right mirror cold breath condensation & faint evaporating kanji (後ろ / 開けるな) */
+.mirror-breath {
+  position: absolute;
+  left: 0%;
+  top: 16%;
+  width: 24%;
+  height: 52%;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  background: radial-gradient(ellipse 68% 62% at 50% 50%, rgba(208, 228, 232, 0.34) 0%, rgba(162, 188, 194, 0.14) 56%, transparent 80%);
+  filter: blur(0.6px);
+  transition: opacity 0.9s ease;
+}
+.mirror-breath.visible { opacity: 1; }
+.mirror-kanji {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 26px; writing-mode: vertical-rl;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: rgba(14, 18, 20, 0.62);
+  text-shadow: 0 0 8px rgba(215, 235, 240, 0.42);
+  transform: rotate(-4deg);
+}
+
+/* LED Japanese micro-glitch warning (見るな / 降りるな / 誰かいる) */
+#led-panel.glitch-jp #led-floor {
+  letter-spacing: 0.08em;
+  font-size: 0.86em;
+  color: #ff2a24 !important;
+  text-shadow: 0 0 12px rgba(255, 36, 30, 0.95) !important;
+}
+
+/* Ultra-rare poetic Japanese-German Dream Diary fragment (Sakuhin minimalism) */
+.diary-overlay {
+  background: #020304 !important;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px;
+}
+.diary-inner {
+  max-width: 310px;
+  text-align: center;
+  animation: diaryFade 2.6s ease forwards;
+}
+.diary-num {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 16px;
+  letter-spacing: 0.36em;
+  color: rgba(196, 206, 202, 0.54);
+  margin-bottom: 18px;
+}
+.diary-text {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: 0.03em;
+  color: rgba(226, 232, 228, 0.88);
+}
+@keyframes diaryFade {
+  0% { opacity: 0; transform: translateY(6px); }
+  18% { opacity: 1; transform: translateY(0); }
+  82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-4px); }
+}

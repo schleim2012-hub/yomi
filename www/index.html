@@ -35,6 +35,7 @@
               <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
               <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
               <div id="glass-marks" class="glass-marks" aria-hidden="true"></div>
+              <div id="glass-frost" class="glass-frost" aria-hidden="true"><div class="frost-handprint"></div></div>
             </div>
 
             <!-- Filmisch kaschierter Einstieg: dunkles Kabinenlicht, Türschatten-Maske, 150ms Neon-Dip -->
@@ -42,11 +43,14 @@
               <img id="boarding-cutout" class="boarding-cutout" src="" alt="" draggable="false" />
             </div>
             <div id="threshold-flicker" class="threshold-flicker" aria-hidden="true"></div>
+            <div id="dreamcore-bloom" class="dreamcore-bloom" aria-hidden="true"></div>
 
             <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
             <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
 
             <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
+
+            <div id="capacity-plaque" class="capacity-plaque" aria-hidden="true"><span id="plaque-persons">定員 9名</span><span class="plaque-sep">·</span><span id="plaque-weight">600kg</span></div>
 
             <div id="led-panel" class="led-panel">
               <span id="led-arrow" class="led-arrow">▼</span>
@@ -85,6 +89,7 @@
           <!-- RECHTE WAND: Verkratzter Spiegel (mit Anomalie) & Notfall-Hebel -->
           <div id="wall-right" class="cabin-wall wall-right">
             <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
+            <div id="mirror-breath" class="mirror-breath" aria-hidden="true"><span id="mirror-kanji" class="mirror-kanji">後ろ</span></div>
             <div id="mirror-anomaly" class="mirror-anomaly" aria-hidden="true">
               <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/cutouts/cutout_oldman.png" alt="" draggable="false" />
             </div>
@@ -113,6 +118,7 @@
       </div>
 
       <!-- Pulsierendes rotes Notlicht bei Stromausfall -->
+      <div id="ceiling-blackout" class="ceiling-blackout" aria-hidden="true"></div>
       <div id="emergency-red" class="emergency-red" aria-hidden="true"></div>
 
       <!-- Farbige Traum-Link-Blitze bei Zustands-/Strang-Wechseln -->
@@ -145,6 +151,14 @@
     <div id="jumpscare-layer" class="overlay jumpscare-layer hidden" aria-hidden="true">
       <img id="jumpscare-img" class="jumpscare-img" src="assets/cutouts/jumpscare_monster.jpg" alt="" draggable="false" />
       <div class="jumpscare-strobe"></div>
+    </div>
+
+    <!-- Sehr seltene poetische Traumtagebuch-Fragmente (alle 9-12 Fahrten, 2.6s) -->
+    <div id="diary-overlay" class="overlay diary-overlay hidden" aria-hidden="true">
+      <div class="diary-inner">
+        <div id="diary-num" class="diary-num">夢 11</div>
+        <div id="diary-text" class="diary-text">Die Plakette zählte zehn, aber die Kabine war leer.</div>
+      </div>
     </div>
 
     <!-- Kryptisches Traum-Spinnennetz zwischen endlosen Fahrten (kein Game Over) -->

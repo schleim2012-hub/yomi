@@ -24,6 +24,17 @@
   const doorRight = document.getElementById("door-right");
   const glassImpact = document.getElementById("glass-impact");
   const glassMarks = document.getElementById("glass-marks");
+  const glassFrost = document.getElementById("glass-frost");
+  const dreamcoreBloom = document.getElementById("dreamcore-bloom");
+  const capacityPlaque = document.getElementById("capacity-plaque");
+  const plaquePersons = document.getElementById("plaque-persons");
+  const plaqueWeight = document.getElementById("plaque-weight");
+  const ceilingBlackout = document.getElementById("ceiling-blackout");
+  const mirrorBreath = document.getElementById("mirror-breath");
+  const mirrorKanji = document.getElementById("mirror-kanji");
+  const diaryOverlay = document.getElementById("diary-overlay");
+  const diaryNum = document.getElementById("diary-num");
+  const diaryText = document.getElementById("diary-text");
   const boardingWrap = document.getElementById("boarding-cutout-wrap");
   const boardingCutout = document.getElementById("boarding-cutout");
   const thresholdFlicker = document.getElementById("threshold-flicker");
@@ -202,6 +213,57 @@
       closeMode: "normal",
       threatStatic: 0.0,
     },
+    {
+      id: "vid_torii_mist",
+      kind: "liminal",
+      video: "assets/video/vid_torii_mist.mp4",
+      depth: "assets/depth/vid_torii_mist.jpg",
+      strandPref: [0, 7, 4],
+      ambience: "liminal",
+      durationMs: 7600,
+      closeMode: "normal",
+      preferredDoorMode: "ajar_jam",
+      threatStatic: 0.06,
+    },
+    {
+      id: "vid_flooded_subway",
+      kind: "liminal",
+      video: "assets/video/vid_flooded_subway.mp4",
+      depth: "assets/depth/vid_flooded_subway.jpg",
+      strandPref: [3, 5, 6],
+      ambience: "liminal",
+      durationMs: 7800,
+      closeMode: "delayed",
+      preferredDoorMode: "slow_rust",
+      whisperWindow: true,
+      threatStatic: 0.28,
+    },
+    {
+      id: "vid_crt_void",
+      kind: "liminal",
+      video: "assets/video/vid_crt_void.mp4",
+      depth: "assets/depth/vid_crt_void.jpg",
+      strandPref: [2, 4],
+      ambience: "silence",
+      durationMs: 7400,
+      closeMode: "normal",
+      preferredDoorMode: "sensor_bounce",
+      tensionFakeoutChance: 0.65,
+      threatStatic: 0.32,
+    },
+    {
+      id: "vid_dreamcore_hotel",
+      kind: "dreamcore_upper",
+      upperOnly: true,
+      video: "assets/video/vid_dreamcore_hotel.mp4",
+      depth: "assets/depth/vid_dreamcore_hotel.jpg",
+      strandPref: [7, 0],
+      ambience: "dreamcore",
+      durationMs: 8400,
+      closeMode: "normal",
+      preferredDoorMode: "dreamcore_glide",
+      threatStatic: 0.0,
+    },
     // Secret Upper Liminal Dreamcore Space (ONLY reachable via ▲ 1F / ▲ 2F / ▲ ∞)
     {
       id: "vid_dreamcore_pool",
@@ -257,6 +319,7 @@
       lastId: null,
       soundBank: 0,
       lastDreamClipFloor: -99, // Hard >= 7 floor cooldown
+      lastDiaryFloor: -99,     // Hard 9-12 ride cooldown for poetic dream diary fragments
       // Pending steering from the 6 normal metal floor buttons (cleared each ride)
       pendingRingBias: 0,
       pendingStrandBias: 0,
@@ -292,6 +355,25 @@
   let encounterProgress = 0;
   let doorOpenAmount = 0;
   let doorTarget = 0;
+  let doorLeftOpen = 0;
+  let doorRightOpen = 0;
+  let doorLeftTarget = 0;
+  let doorRightTarget = 0;
+  let activeDoorMode = "standard";
+  let sensorBounceArmed = false;
+  let sensorBounceTriggered = false;
+  let plaqueOverloaded = false;
+
+  const LED_GLITCH_WORDS = ["見るな", "降りるな", "誰かいる"];
+  const MIRROR_KANJI_WORDS = ["後ろ", "開けるな"];
+  const DREAM_DIARY = [
+    { num: "夢 04", text: "Die Tür schloss sich, doch das Atmen hinter mir blieb." },
+    { num: "夢 11", text: "Die Plakette zählte zehn, aber die Kabine war leer." },
+    { num: "夢 19", text: "Die Tür öffnete sich, doch dahinter war gestern." },
+    { num: "夢 27", text: "Zwischen B7 und B13 fährt der Schacht nicht nach unten." },
+    { num: "夢 34", text: "Im Spiegel stand jemand, der erst ging, als ich blinzelte." },
+    { num: "夢 41", text: "Ganz oben riecht das Wasser nach Sommer, an den sich niemand erinnert." },
+  ];
   let tapsNeeded = 1;
   let tapsDone = 0;
   let powerDown = false;
@@ -565,10 +647,110 @@
   }
 
   function applyDoorPositions() {
-    const shift = doorOpenAmount * 94;
-    doorLeft.style.transform = `translate3d(${-shift}%, 0, 0)`;
-    doorRight.style.transform = `translate3d(${shift}%, 0, 0)`;
-    window.YomiAudio.setDoorOpen(doorOpenAmount > 0.25);
+    const shiftL = doorLeftOpen * 94;
+    const shiftR = doorRightOpen * 94;
+    doorLeft.style.transform = `translate3d(${-shiftL}%, 0, 0)`;
+    doorRight.style.transform = `translate3d(${shiftR}%, 0, 0)`;
+    const gap = Math.max(doorLeftOpen, doorRightOpen);
+    doorOpenAmount = gap;
+    window.YomiAudio.setDoorOpen(gap > 0.20);
+    if (window.YomiAudio.setDoorGapAcoustics) window.YomiAudio.setDoorGapAcoustics(gap);
+  }
+
+  function setBothDoorsTarget(v) {
+    doorTarget = v;
+    doorLeftTarget = v;
+    doorRightTarget = v;
+  }
+
+  function setBothDoorsImmediate(v) {
+    doorOpenAmount = v;
+    doorTarget = v;
+    doorLeftOpen = v;
+    doorRightOpen = v;
+    doorLeftTarget = v;
+    doorRightTarget = v;
+    applyDoorPositions();
+  }
+
+  // Authentic Japanese capacity plaque anomaly (定員 9名 · 600kg -> silently ticks up when empty!)
+  function updateCapacityPlaque(forceOverload = false) {
+    if (!capacityPlaque) return;
+    const anomalous = forceOverload || (state.upperDepth === 0 && (state.curse >= 1 || state.strand === 2 || state.strand === 3) && Math.random() < 0.34);
+    plaqueOverloaded = anomalous;
+    if (anomalous) {
+      const extra = Math.random() < 0.5 ? 10 : 11;
+      const kg = extra === 10 ? 674 : 742;
+      plaquePersons.textContent = "定員 9名 · " + extra + "名";
+      plaqueWeight.textContent = kg + "kg";
+      capacityPlaque.classList.add("overload");
+    } else {
+      plaquePersons.textContent = "定員 9名";
+      plaqueWeight.textContent = "600kg";
+      capacityPlaque.classList.remove("overload");
+    }
+  }
+
+  // Cold glass frost + heavy outside slam + wet evaporating handprint on closed door windows!
+  function triggerOutsideSlam() {
+    if (!glassFrost) return;
+    glassFrost.classList.add("active");
+    setTimeout(() => {
+      window.YomiAudio.playOutsideSlam();
+      triggerCabinJolt();
+      glassFrost.classList.add("handprint");
+      setTimeout(() => {
+        glassFrost.classList.remove("handprint");
+        setTimeout(() => glassFrost.classList.remove("active"), 1800);
+      }, 2800);
+    }, 420);
+  }
+
+  // 450ms Japanese LED micro-glitch warning (見るな / 降りるな / 誰かいる)
+  function triggerLedMicroGlitch() {
+    const prev = ledFloor.textContent;
+    const word = LED_GLITCH_WORDS[Math.floor(Math.random() * LED_GLITCH_WORDS.length)];
+    ledPanel.classList.add("glitch-jp");
+    ledFloor.textContent = word;
+    window.YomiAudio.playFlickerSnap();
+    setTimeout(() => {
+      ledPanel.classList.remove("glitch-jp");
+      if (ledFloor.textContent === word) ledFloor.textContent = prev;
+    }, 450);
+  }
+
+  // 1.2s overhead fluorescent ceiling light outage (red LED & faint corridor remain)
+  function triggerCeilingBlackout() {
+    if (!ceilingBlackout) return;
+    ceilingBlackout.classList.add("active");
+    window.YomiAudio.playCeilingOutage();
+    setTimeout(() => ceilingBlackout.classList.remove("active"), 1200);
+  }
+
+  // Ultra-rare poetic dream diary fragment (hard cooldown every 9-12 rides, 2.6s)
+  function maybeTriggerDreamDiary(force = false) {
+    if (!diaryOverlay) return false;
+    if (!force && (state.totalFloors - (state.lastDiaryFloor || -99)) < 9) return false;
+    state.lastDiaryFloor = state.totalFloors;
+    saveState();
+    const entry = DREAM_DIARY[Math.floor(Math.random() * DREAM_DIARY.length)];
+    diaryNum.textContent = entry.num;
+    diaryText.textContent = entry.text;
+    diaryOverlay.classList.remove("hidden");
+    setTimeout(() => diaryOverlay.classList.add("hidden"), 2650);
+    return true;
+  }
+
+  // Pick unpredictable physical door behavior based on dream strand, phase & upper Dreamcore
+  function pickDoorBehavior(enc) {
+    if (enc.upperOnly || state.upperDepth > 0) return "dreamcore_glide";
+    if (enc.preferredDoorMode && Math.random() < 0.65) return enc.preferredDoorMode;
+    const r = Math.random();
+    if (r < 0.22) return "ajar_jam";
+    if (r < 0.42) return "slow_rust";
+    if (r < 0.62) return "sensor_bounce";
+    if (r < 0.76) return "outside_slam";
+    return "standard";
   }
 
   // Compute next spiderweb transition (ring, strand, upperDepth, travel direction ▼ / ▲ / ◀ / ▶)
@@ -758,7 +940,12 @@
   function beginTravel() {
     const gen = ++turnGen;
     phase = "descending";
-    doorTarget = 0;
+    setBothDoorsTarget(0);
+    sensorBounceArmed = false;
+    sensorBounceTriggered = false;
+    if (dreamcoreBloom) dreamcoreBloom.classList.remove("active");
+    if (glassFrost) glassFrost.classList.remove("active", "handprint");
+    if (mirrorBreath) mirrorBreath.classList.remove("visible");
     powerDown = false;
     delayPending = false;
     humanBoarded = false;
@@ -824,6 +1011,14 @@
     drawFloorMapIfDirty();
     saveState();
 
+    // Ultra-rare poetic dream diary fragment (every 9-12 rides)
+    if (state.totalFloors >= 9 && (state.totalFloors - (state.lastDiaryFloor || -99)) >= 10 && Math.random() < 0.42) {
+      maybeTriggerDreamDiary(false);
+    }
+    // Occasional outside slam + cold frosted glass handprint while doors are sealed
+    if (activeTravelDir !== "up" && state.floor >= 2 && Math.random() < 0.24) {
+      setTimeout(() => { if (turnGen === gen && phase === "descending") triggerOutsideSlam(); }, 900);
+    }
     // Occasional sudden cabin sag during downward descent
     if (activeTravelDir === "down" && state.floor >= 2 && Math.random() < 0.30) {
       setTimeout(() => { if (turnGen === gen && phase === "descending") triggerCabinSag(); }, 1300);
@@ -930,8 +1125,42 @@
     updateElevatorSkin();
     window.YomiAudio.setAmbience(currentEncounter.ambience || "silence");
     window.YomiAudio.setThreatStatic(currentEncounter.threatStatic || 0);
-    if (!activeGreyEraser) window.YomiAudio.playDoorSlide(false);
-    doorTarget = 1;
+    // Living Door Behavior + Japanese Capacity Plaque Anomaly + Ceiling Outage + LED Micro-Glitch!
+    activeDoorMode = pickDoorBehavior(currentEncounter);
+    sensorBounceArmed = activeDoorMode === "sensor_bounce" || (state.upperDepth === 0 && Math.random() < 0.20);
+    sensorBounceTriggered = false;
+    updateCapacityPlaque(false);
+
+    if (activeDoorMode === "dreamcore_glide") {
+      if (dreamcoreBloom) dreamcoreBloom.classList.add("active");
+      setBothDoorsTarget(1);
+    } else if (activeDoorMode === "ajar_jam") {
+      // Left wing jams open 22% creaking for 1.4s so you peer through the dark gap first!
+      window.YomiAudio.playDoorRustCreak();
+      doorLeftTarget = 0.23;
+      doorRightTarget = 0.0;
+      setTimeout(() => {
+        if (turnGen === gen && (phase === "opening" || phase === "encounter")) {
+          window.YomiAudio.playDoorSlide(false);
+          setBothDoorsTarget(1);
+        }
+      }, 1400);
+    } else if (activeDoorMode === "slow_rust") {
+      window.YomiAudio.playDoorRustCreak();
+      setBothDoorsTarget(1);
+    } else {
+      if (!activeGreyEraser) window.YomiAudio.playDoorSlide(false);
+      setBothDoorsTarget(1);
+    }
+
+    // Occasional 1.2s ceiling fluorescent light outage right as doors open
+    if (state.upperDepth === 0 && state.floor >= 2 && Math.random() < 0.22) {
+      setTimeout(() => { if (turnGen === gen) triggerCeilingBlackout(); }, 220);
+    }
+    // Rare 450ms Japanese LED warning micro-glitch
+    if (state.upperDepth === 0 && state.floor >= 3 && Math.random() < 0.20) {
+      setTimeout(() => { if (turnGen === gen) triggerLedMicroGlitch(); }, 950);
+    }
 
     setTimeout(() => {
       if (turnGen !== gen || phase !== "opening") return;
@@ -1006,7 +1235,7 @@
     if (phase !== "encounter") return;
     const gen = turnGen;
     phase = "closing";
-    doorTarget = 0;
+    setBothDoorsTarget(0);
     delayPending = false;
     updateCloseGlow();
     syncTouchOverlay();
@@ -1157,9 +1386,7 @@
           dreamScreen.classList.add("hidden");
           flickerLayer.style.opacity = "0";
           shaderBlackout = 0;
-          doorOpenAmount = 0;
-          doorTarget = 0;
-          applyDoorPositions();
+          setBothDoorsImmediate(0);
           beginTravel();
         }, 2100);
       }, 620);
@@ -1207,10 +1434,24 @@
       return;
     }
 
+    // Living Door: sensor_bounce — doors bounce off something invisible at ~14% gap! Requires a 2nd press!
+    if (sensorBounceArmed && !sensorBounceTriggered && currentEncounter._effectiveMode !== "jammed") {
+      sensorBounceTriggered = true;
+      setBothDoorsTarget(0.14);
+      const gen = turnGen;
+      setTimeout(() => {
+        if (turnGen !== gen || phase !== "encounter") return;
+        window.YomiAudio.playSensorBounce();
+        triggerCabinJolt();
+        setBothDoorsTarget(0.48);
+      }, 340);
+      return;
+    }
+
     const mode = currentEncounter._effectiveMode || "normal";
     if (mode === "jammed") {
       tapsDone += 1;
-      doorTarget = Math.max(0.18, 1 - (tapsDone / tapsNeeded) * 0.78);
+      setBothDoorsTarget(Math.max(0.18, 1 - (tapsDone / tapsNeeded) * 0.78));
       if (tapsDone >= tapsNeeded) closeDoorsAndResolve(true);
     } else if (mode === "delayed") {
       if (!delayPending) {
@@ -1312,16 +1553,31 @@
   hit2dMirror.addEventListener("touchstart", onMirrorTap, { passive: false });
   hit2dMirror.addEventListener("pointerdown", onMirrorTap);
 
-  function showMirrorAnomaly(force = false) {
+  function showMirrorAnomaly(force = false, mode = "auto") {
     if (!force && mirrorTriggeredThisTurn) return;
     mirrorTriggeredThisTurn = true;
     mirrorAnomalyActive = true;
-    mirrorAnomalyEl.classList.add("visible");
     window.YomiAudio.playWhisperGlass();
+    const useBreath = mode === "breath" || (mode === "auto" && Math.random() < 0.50);
+    if (useBreath && mirrorBreath && mirrorKanji) {
+      mirrorKanji.textContent = MIRROR_KANJI_WORDS[Math.floor(Math.random() * MIRROR_KANJI_WORDS.length)];
+      mirrorBreath.classList.add("visible");
+      mirrorAnomalyEl.classList.add("visible");
+      if (!force) {
+        setTimeout(() => { mirrorAnomalyEl.classList.remove("visible"); }, 950);
+        setTimeout(() => { mirrorBreath.classList.remove("visible"); }, 3200);
+      }
+    } else {
+      mirrorAnomalyEl.classList.add("visible");
+      if (!force) {
+        setTimeout(() => { mirrorAnomalyEl.classList.remove("visible"); }, 920);
+      }
+    }
   }
   function hideMirrorAnomaly() {
     mirrorAnomalyActive = false;
     mirrorAnomalyEl.classList.remove("visible");
+    if (mirrorBreath) mirrorBreath.classList.remove("visible");
   }
   function flashPeripheralShadow() {
     peripheralShadow.classList.add("flash");
@@ -1729,12 +1985,20 @@
       }
     }
 
-    // Smooth door sliding
-    const doorSpeed = phase === "closing" ? 4.4 : 2.3;
-    if (Math.abs(doorTarget - doorOpenAmount) > 0.002) {
-      doorOpenAmount += (doorTarget - doorOpenAmount) * Math.min(1, dt * doorSpeed);
-      applyDoorPositions();
+    // Smooth independent left/right living door sliding (slow_rust, dreamcore_glide, ajar_jam, sensor_bounce)
+    const openSpeed = activeDoorMode === "slow_rust" ? 0.92 : activeDoorMode === "dreamcore_glide" ? 1.55 : 2.35;
+    const doorSpeed = phase === "closing" ? 4.4 : openSpeed;
+    let doorsMoved = false;
+    if (Math.abs(doorLeftTarget - doorLeftOpen) > 0.002) {
+      const jitter = activeDoorMode === "slow_rust" && phase !== "closing" ? (0.7 + 0.5 * Math.abs(Math.sin(now * 0.018))) : 1;
+      doorLeftOpen += (doorLeftTarget - doorLeftOpen) * Math.min(1, dt * doorSpeed * jitter);
+      doorsMoved = true;
     }
+    if (Math.abs(doorRightTarget - doorRightOpen) > 0.002) {
+      doorRightOpen += (doorRightTarget - doorRightOpen) * Math.min(1, dt * doorSpeed);
+      doorsMoved = true;
+    }
+    if (doorsMoved) applyDoorPositions();
 
     // Update filmically masked boarding silhouette
     updateCutoutAnimation(dtMs);
@@ -1840,9 +2104,9 @@
       applySceneMedia(currentEncounter);
       phase = "encounter";
       encounterProgress = 0.22;
-      doorOpenAmount = openAmt;
-      doorTarget = openAmt;
-      applyDoorPositions();
+      setBothDoorsImmediate(openAmt);
+      if (dreamcoreBloom) dreamcoreBloom.classList.toggle("active", Boolean(enc.upperOnly));
+      updateCapacityPlaque(false);
       ledPanel.classList.toggle("upward", dir === "up");
       ledPanel.classList.toggle("lateral", dir === "left" || dir === "right");
       ledArrow.textContent = dir === "up" ? "▲" : dir === "left" ? "◀" : dir === "right" ? "▶" : "▼";
@@ -1870,9 +2134,7 @@
       clearCutoutImmediate();
       phase = "descending";
       activeTravelDir = dir;
-      doorOpenAmount = 0;
-      doorTarget = 0;
-      applyDoorPositions();
+      setBothDoorsImmediate(0);
       const isLat = dir === "left" || dir === "right";
       shaftScroll.classList.toggle("active", !isLat);
       shaftScrollH.classList.toggle("active", isLat);
@@ -1919,6 +2181,35 @@
       const atSeven = triggerDreamClip(1, "qa_test_7");
       return { first, immediate, atSix, atSeven };
     },
+    forceAjarDoor: (id = "vid_torii_mist", label = "B7") => {
+      window.__YOMI_DEBUG.forceEncounter(id, 0, label, "down");
+      activeDoorMode = "ajar_jam";
+      doorLeftOpen = 0.24; doorLeftTarget = 0.24;
+      doorRightOpen = 0.0; doorRightTarget = 0.0;
+      applyDoorPositions();
+    },
+    triggerPlaqueAndSlam: () => {
+      window.__YOMI_DEBUG.forceTravelDemo("down", "B13");
+      updateCapacityPlaque(true);
+      if (glassFrost) glassFrost.classList.add("active", "handprint");
+      ledPanel.classList.add("glitch-jp");
+      ledFloor.textContent = "誰かいる";
+    },
+    triggerMirrorBreath: () => {
+      window.__YOMI_DEBUG.setYaw(90);
+      showMirrorAnomaly(true, "breath");
+    },
+    testSensorBounce: () => {
+      window.__YOMI_DEBUG.forceEncounter("vid_crt_void", 1, "B13", "down");
+      sensorBounceArmed = true;
+      sensorBounceTriggered = false;
+      handleClosePress();
+      const bounced = sensorBounceTriggered && phase === "encounter";
+      handleClosePress();
+      const closedSecond = phase === "closing";
+      return { bounced, closedSecond };
+    },
+    triggerDiaryFragment: () => maybeTriggerDreamDiary(true),
     triggerJumpscareDemo: () => {
       state.protection = 0;
       triggerCaught();
