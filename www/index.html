@@ -11,20 +11,17 @@
 <body>
   <div id="app" class="app">
     <div id="stage" class="stage" data-skin="normal">
-      <!-- Durchgehende fotorealistische 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
+      <!-- Durchgehende 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
       <div id="cabin-viewport" class="cabin-viewport">
         <div id="cabin-rig" class="cabin-rig">
-          <!-- FRONTWAND: 4-Richtungs-Schacht (▼ ▲ ◀ ▶), 100% 480p-Video-Korridore + 2.5D-Tiefe, kaschierter Einstieg, Türen, LED, normales japanisches Bedienfeld -->
+          <!-- FRONTWAND: 4-Richtungs-Schacht (▼ ▲ ◀ ▶), 100% native 480p-Videos, lebendige Türen, LED, normales japanisches 6-Knopf-Bedienfeld -->
           <div id="wall-front" class="cabin-wall wall-front">
             <div id="corridor-wrap" class="corridor-wrap">
-              <video id="scene-video" class="scene-video" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" muted playsinline preload="auto"></video>
-              <video id="scene-video-preload" class="scene-video-preload" muted playsinline preload="auto" aria-hidden="true"></video>
-              <canvas id="corridor-webgl" class="corridor-webgl" aria-hidden="true"></canvas>
-              <div id="grey-silhouette" class="grey-silhouette" aria-hidden="true">
-                <img src="assets/cutouts/cutout_oldman.png" alt="" draggable="false" />
-              </div>
+              <video id="scene-video" class="scene-video" loop muted playsinline preload="auto"></video>
+              <video id="scene-video-preload" class="scene-video-preload" loop muted playsinline preload="auto" aria-hidden="true"></video>
               <div id="corridor-tint" class="corridor-tint"></div>
-              <!-- Fotorealistischer vorbeirasender Fahrstuhlschacht: vertikal (▼ / ▲) & horizontal surreal (◀ / ▶) -->
+              <div id="corridor-vignette" class="corridor-vignette" aria-hidden="true"></div>
+              <!-- Vorbeirasender Betonschacht: vertikal (▼ / ▲) & horizontal surreal (◀ / ▶) -->
               <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
               <div id="shaft-scroll-h" class="shaft-scroll-h" aria-hidden="true"></div>
               <div id="shaft-veil" class="shaft-veil"></div>
@@ -38,19 +35,13 @@
               <div id="glass-frost" class="glass-frost" aria-hidden="true"><div class="frost-handprint"></div></div>
             </div>
 
-            <!-- Filmisch kaschierter Einstieg: dunkles Kabinenlicht, Türschatten-Maske, 150ms Neon-Dip -->
-            <div id="boarding-cutout-wrap" class="boarding-cutout-wrap" aria-hidden="true">
-              <img id="boarding-cutout" class="boarding-cutout" src="" alt="" draggable="false" />
-            </div>
+            <!-- Filmischer Schwellen-Übergang: Lichtabfall & dunkler Schattenwisch (0% 2D-PNG-Aufkleber!) -->
             <div id="threshold-flicker" class="threshold-flicker" aria-hidden="true"></div>
             <div id="dreamcore-bloom" class="dreamcore-bloom" aria-hidden="true"></div>
-
             <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
             <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
 
             <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
-
-            <div id="capacity-plaque" class="capacity-plaque" aria-hidden="true"><span id="plaque-persons">定員 9名</span><span class="plaque-sep">·</span><span id="plaque-weight">600kg</span></div>
 
             <div id="led-panel" class="led-panel">
               <span id="led-arrow" class="led-arrow">▼</span>
@@ -63,7 +54,7 @@
               <span class="rescue-led" data-idx="2"></span>
             </div>
 
-            <!-- Subtiles physisches Glimmen auf den 6 normalen Metall-Etagenknöpfen (layout.json) -->
+            <!-- Subtiles physisches Glimmen auf den 6 normalen Metall-Etagenknöpfen -->
             <div id="panel-floor-glows" class="panel-floor-glows" aria-hidden="true">
               <span class="panel-floor-glow" data-idx="0" style="left:81.81%;top:32.58%;"></span>
               <span class="panel-floor-glow" data-idx="1" style="left:86.67%;top:32.58%;"></span>
@@ -78,7 +69,7 @@
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- LINKE WAND: Radial verzweigtes japanisches Etagen-Spinnennetz (60 FPS, Software-2D, dunkel in Stahlwand) -->
+          <!-- LINKE WAND: 100% rechtwinkliger japanischer 4-Schacht-Netzplan (地下昇降路系統図 · YOMI) -->
           <div id="wall-left" class="cabin-wall wall-left">
             <canvas id="map-canvas" class="map-canvas"></canvas>
             <div id="map-cur-dot" class="map-cur-dot" aria-hidden="true"></div>
@@ -86,25 +77,25 @@
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- RECHTE WAND: Verkratzter Spiegel (mit Anomalie) & Notfall-Hebel -->
+          <!-- RECHTE WAND: Verkratzter Spiegel (schattenhafte Präsenz im Glas + Atem-Kondensation) & Notfall-Hebel -->
           <div id="wall-right" class="cabin-wall wall-right">
             <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
             <div id="mirror-breath" class="mirror-breath" aria-hidden="true"><span id="mirror-kanji" class="mirror-kanji">後ろ</span></div>
             <div id="mirror-anomaly" class="mirror-anomaly" aria-hidden="true">
-              <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/cutouts/cutout_oldman.png" alt="" draggable="false" />
+              <div class="mirror-shadow-figure"></div>
             </div>
             <div id="lever-visual-alert" class="lever-visual-alert" aria-hidden="true"></div>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- Fotorealistische Metall-Decke & Boden -->
+          <!-- Metall-Decke & Boden -->
           <div class="cabin-cap wall-ceil" aria-hidden="true"></div>
           <div class="cabin-cap wall-floor" aria-hidden="true"></div>
         </div>
       </div>
 
-      <!-- 100 % zuverlässige 2D-Screen-Space Touch-Zonen (exakt auf die 6 normalen Metall-Etagenknöpfe & Tür-Taster) -->
+      <!-- 2D-Screen-Space Touch-Zonen (6 normale Metall-Etagenknöpfe, Tür-Schließen, Hebel, Spiegel) -->
       <div id="touch-overlay" class="touch-overlay">
         <button id="hit2d-close" class="hit2d hit2d-close" type="button" aria-label="Tür schließen"></button>
         <button class="hit2d hit2d-floor" type="button" data-floor="0" style="left:81.8%;top:32.6%;" aria-label="B1"></button>
@@ -117,20 +108,17 @@
         <button id="hit2d-mirror" class="hit2d hit2d-mirror hidden" type="button" aria-label="Spiegel"></button>
       </div>
 
-      <!-- Pulsierendes rotes Notlicht bei Stromausfall -->
+      <!-- Deckenlicht-Aussetzer & rotes Notlicht -->
       <div id="ceiling-blackout" class="ceiling-blackout" aria-hidden="true"></div>
       <div id="emergency-red" class="emergency-red" aria-hidden="true"></div>
 
       <!-- Farbige Traum-Link-Blitze bei Zustands-/Strang-Wechseln -->
       <div id="link-flash" class="link-flash" aria-hidden="true"></div>
 
-      <!-- Augenwinkel-Schatten, Flashback, seltener 480p-Traum-Blitz -->
+      <!-- Augenwinkel-Schatten & extrem seltener 480p-Traum-Clip (ab Fahrt 8, >= 12 Fahrten Cooldown) -->
       <div id="peripheral-shadow" class="peripheral-shadow" aria-hidden="true"></div>
-      <div id="flashback-layer" class="flashback-layer hidden" aria-hidden="true">
-        <img id="flashback-img" class="flashback-img" src="" alt="" draggable="false" />
-      </div>
       <div id="dream-clip-layer" class="dream-clip-layer hidden" aria-hidden="true">
-        <video id="dream-clip-video" class="dream-clip-video" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" playsinline muted preload="auto"></video>
+        <video id="dream-clip-video" class="dream-clip-video" playsinline muted preload="auto"></video>
       </div>
 
       <div id="white-flash" class="white-flash" aria-hidden="true"></div>
@@ -139,29 +127,21 @@
       <div id="vignette-layer" class="vignette-layer" aria-hidden="true"></div>
     </div>
 
-    <!-- Minimalistischer Startbildschirm: NUR YOMI über 480p-Loop-Video (0ms Play-Icon!) -->
+    <!-- Minimalistischer Startbildschirm: NUR YOMI über 480p-Loop-Video -->
     <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI starten">
-      <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" autoplay muted loop playsinline preload="auto"></video>
+      <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" autoplay muted loop playsinline preload="auto"></video>
       <audio id="intro-audio" src="assets/sfx/intro_horror_drone.mp3" loop preload="auto"></audio>
       <div class="title-scrim" aria-hidden="true"></div>
       <h1 class="title-logo">YOMI</h1>
     </div>
 
-    <!-- Echter fotorealistischer Jumpscare-Schock + Stroboskop vor hartem Schwarz-Schnitt -->
+    <!-- Fotorealistischer Jumpscare-Schock + Stroboskop vor hartem Schwarz-Schnitt -->
     <div id="jumpscare-layer" class="overlay jumpscare-layer hidden" aria-hidden="true">
       <img id="jumpscare-img" class="jumpscare-img" src="assets/cutouts/jumpscare_monster.jpg" alt="" draggable="false" />
       <div class="jumpscare-strobe"></div>
     </div>
 
-    <!-- Sehr seltene poetische Traumtagebuch-Fragmente (alle 9-12 Fahrten, 2.6s) -->
-    <div id="diary-overlay" class="overlay diary-overlay hidden" aria-hidden="true">
-      <div class="diary-inner">
-        <div id="diary-num" class="diary-num">夢 11</div>
-        <div id="diary-text" class="diary-text">Die Plakette zählte zehn, aber die Kabine war leer.</div>
-      </div>
-    </div>
-
-    <!-- Kryptisches Traum-Spinnennetz zwischen endlosen Fahrten (kein Game Over) -->
+    <!-- Traum-Übergang zwischen endlosen Läufen (kein Game Over) -->
     <div id="dream-screen" class="overlay dream-screen hidden">
       <div class="dream-inner">
         <div id="dream-run" class="dream-run">FAHRT 02</div>
@@ -171,7 +151,6 @@
     </div>
   </div>
 
-  <script src="depth-webgl.js"></script>
   <script src="audio.js"></script>
   <script src="app.js"></script>
 </body>

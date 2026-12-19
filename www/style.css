@@ -372,14 +372,7 @@ html, body {
   opacity: 0.82;
 }
 
-.mirror-anomaly-img {
-  width: 145%;
-  height: 120%;
-  object-fit: cover;
-  object-position: center 24%;
-  transform: translateX(-16%) scaleX(-1);
-  filter: grayscale(0.75) contrast(1.55) brightness(1.05) blur(0.8px);
-}
+
 
 .hotspot-mirror {
   position: absolute;
@@ -428,21 +421,9 @@ html, body {
   opacity: 1;
 }
 
-.flashback-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 14;
-  pointer-events: none;
-  background: #000;
-}
 
-.flashback-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: invert(0.88) hue-rotate(155deg) contrast(1.4) saturate(1.6);
-  opacity: 0.78;
-}
+
+
 
 .dream-clip-layer {
   position: absolute;
@@ -573,14 +554,7 @@ html, body {
 }
 
 /* ---------- YOMI v1.0: WebGL 2.5D Depth Corridor, Pass-By, Glass Impact, Rescue LEDs, Seamless Title Transition ---------- */
-.corridor-webgl {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
+
 
 .scene-video {
   position: absolute;
@@ -785,50 +759,7 @@ video.video-ready {
   opacity: 1;
 }
 
-/* Point 1: Transparent human PNG cutout stepping across threshold beside player (1-2s) then gliding behind */
-.boarding-cutout-wrap {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  transform: translateZ(5px);
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.boarding-cutout-wrap.active {
-  opacity: 1;
-}
-.boarding-cutout {
-  position: absolute;
-  bottom: -4%;
-  height: 82%;
-  width: auto;
-  max-width: none;
-  left: 50%;
-  transform: translate3d(-50%, 6%, 0) scale(0.72);
-  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.95)) contrast(1.06);
-  transition: transform 0.68s cubic-bezier(0.22, 0.72, 0.24, 1), opacity 0.55s ease;
-  will-change: transform, opacity;
-}
-.boarding-cutout.standing-left {
-  transform: translate3d(-92%, 2%, 0) scale(1.18);
-  animation: cutoutBreath 1.4s ease-in-out infinite;
-}
-.boarding-cutout.standing-right {
-  transform: translate3d(-8%, 2%, 0) scale(1.18);
-  animation: cutoutBreath 1.4s ease-in-out infinite;
-}
-.boarding-cutout.exiting-left {
-  transform: translate3d(-175%, 6%, 0) scale(1.42);
-  opacity: 0;
-  animation: none;
-}
-.boarding-cutout.exiting-right {
-  transform: translate3d(78%, 6%, 0) scale(1.42);
-  opacity: 0;
-  animation: none;
-}
+
 @keyframes cutoutBreath {
   0%, 100% { margin-bottom: 0px; }
   50% { margin-bottom: 5px; }
@@ -1121,38 +1052,13 @@ video.video-ready {
 }
 
 /* Filmically integrated dark-cabin silhouette boarding cutout (NO bright pasted 2D sticker!) */
-.boarding-cutout-wrap {
-  filter: drop-shadow(0 0 22px rgba(0, 0, 0, 0.96));
-}
-.boarding-cutout {
-  filter: brightness(0.42) contrast(1.24) saturate(0.52) blur(0.45px) !important;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.96) 58%, rgba(0,0,0,0.45) 84%, rgba(0,0,0,0) 100%);
-  mask-image: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.96) 58%, rgba(0,0,0,0.45) 84%, rgba(0,0,0,0) 100%);
-}
+
+
 
 /* Rare silent monochrome grey silhouette standing inside living liminal video corridor */
-.grey-silhouette {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 3;
-  transition: opacity 0.4s ease;
-}
-.grey-silhouette.visible {
-  opacity: 0.88;
-}
-.grey-silhouette img {
-  height: 76%;
-  width: auto;
-  object-fit: contain;
-  filter: grayscale(1) brightness(0.52) contrast(1.35) blur(0.6px);
-  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%);
-  mask-image: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%);
-}
+
+
+
 
 /* Subtle realistic amber/cyan rim LED glow on the 6 normal physical round metal floor buttons */
 .panel-floor-glows {
@@ -1198,9 +1104,7 @@ video.video-ready {
 .link-flash.rose { background: radial-gradient(circle, rgba(255, 186, 212, 0.68) 0%, rgba(168, 92, 132, 0.45) 100%); opacity: 0.82; }
 
 /* Mirror anomaly desaturated reflection */
-.mirror-anomaly-img {
-  filter: grayscale(1) brightness(0.45) contrast(1.4) blur(0.8px);
-}
+
 
 /* YOMI v2.0.1 visual polish: crisp cyan ▲ LED, amber ◀/▶ LED, brighter horizontal shaft beams */
 #led-panel.upward,
@@ -1240,34 +1144,9 @@ video.video-ready {
 }
 
 /* ========== YOMI v2.5 — Japanese Horror Auteur: Living Doors, Plaque, Mirror Breath & Diary ========== */
-.capacity-plaque {
-  position: absolute;
-  left: 50%;
-  top: 13.8%;
-  transform: translateX(-50%);
-  z-index: 8;
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 9px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(22, 26, 28, 0.90) 0%, rgba(10, 13, 14, 0.94) 100%);
-  border: 1px solid rgba(155, 170, 168, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.72);
-  color: rgba(196, 208, 205, 0.78);
-  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", monospace;
-  font-size: 9.5px;
-  letter-spacing: 0.09em;
-  white-space: nowrap;
-  transition: color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
-}
-.capacity-plaque.overload {
-  color: rgba(255, 138, 128, 0.95);
-  border-color: rgba(235, 72, 62, 0.55);
-  box-shadow: inset 0 0 8px rgba(210, 32, 28, 0.32), 0 0 12px rgba(210, 32, 28, 0.36);
-}
-.plaque-sep { opacity: 0.45; }
+
+
+
 
 /* Cold condensation frost & wet evaporating handprint on closed door glass (outside_slam) */
 .glass-frost {
@@ -1367,36 +1246,110 @@ video.video-ready {
 }
 
 /* Ultra-rare poetic Japanese-German Dream Diary fragment (Sakuhin minimalism) */
-.diary-overlay {
-  background: #020304 !important;
-  z-index: 42;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 36px;
+
+
+
+/* ========== YOMI v4.0 — Native Hardware Video, Zero Cutouts, Spectral Mirror, Cinematic Threshold ========== */
+.scene-video {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  z-index: 1;
+  opacity: 1 !important;
+  pointer-events: none;
+  transform: translate3d(var(--vid-px, 0px), var(--vid-py, 0px), 0) scale(var(--vid-zoom, 1.03));
+  transition: filter 0.14s ease;
+  will-change: transform;
 }
-.diary-inner {
-  max-width: 310px;
-  text-align: center;
-  animation: diaryFade 2.6s ease forwards;
+.stage[data-mutate="1"] .scene-video {
+  filter: contrast(1.45) saturate(1.8) hue-rotate(-24deg) brightness(0.82);
 }
-.diary-num {
-  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
-  font-size: 16px;
-  letter-spacing: 0.36em;
-  color: rgba(196, 206, 202, 0.54);
-  margin-bottom: 18px;
+.scene-video-preload {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
 }
-.diary-text {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
-  line-height: 1.65;
-  letter-spacing: 0.03em;
-  color: rgba(226, 232, 228, 0.88);
+.corridor-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 68% 74% at 50% 48%, transparent 38%, rgba(3, 5, 6, 0.54) 80%, rgba(1, 2, 3, 0.88) 100%);
 }
-@keyframes diaryFade {
-  0% { opacity: 0; transform: translateY(6px); }
-  18% { opacity: 1; transform: translateY(0); }
-  82% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-4px); }
+
+/* Pure CSS spectral presence deep inside scratched right mirror glass (0% 2D PNG cutout!) */
+.mirror-anomaly {
+  position: absolute;
+  left: 0%;
+  top: 7.5%;
+  width: 28.5%;
+  height: 62%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  mix-blend-mode: multiply;
+}
+.mirror-anomaly.visible {
+  opacity: 0.92;
+}
+.mirror-shadow-figure {
+  position: absolute;
+  left: 12%;
+  top: 14%;
+  width: 78%;
+  height: 82%;
+  background:
+    radial-gradient(ellipse 32% 18% at 50% 18%, rgba(2, 4, 5, 0.92) 0%, rgba(4, 7, 8, 0.62) 62%, transparent 82%),
+    radial-gradient(ellipse 68% 54% at 50% 62%, rgba(2, 4, 5, 0.88) 0%, rgba(5, 8, 10, 0.52) 60%, transparent 86%),
+    radial-gradient(circle at 43% 18%, rgba(195, 220, 218, 0.24) 0%, transparent 4%),
+    radial-gradient(circle at 57% 18%, rgba(195, 220, 218, 0.24) 0%, transparent 4%);
+  filter: blur(3.5px);
+  transform: scale(1.04);
+}
+
+/* Cinematic dark threshold shadow sweep when a rescued person steps past you into the dark cabin */
+.passby-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(2, 3, 4, 0.94) 48%, rgba(0, 0, 0, 0) 100%);
+  transform: translate3d(0, 0, 0);
+}
+.passby-veil.sweep-left {
+  animation: shadowSweepLeft 0.95s cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+}
+.passby-veil.sweep-right {
+  animation: shadowSweepRight 0.95s cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+}
+@keyframes shadowSweepLeft {
+  0% { opacity: 0; transform: translate3d(35%, 0, 0); }
+  32% { opacity: 0.92; transform: translate3d(-4%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(-65%, 0, 0); }
+}
+@keyframes shadowSweepRight {
+  0% { opacity: 0; transform: translate3d(-35%, 0, 0); }
+  32% { opacity: 0.92; transform: translate3d(4%, 0, 0); }
+  100% { opacity: 0; transform: translate3d(65%, 0, 0); }
+}
+
+.cabin-presence {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 84% 76% at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.62) 100%);
+  transition: opacity 0.8s ease;
+}
+.cabin-presence.active {
+  opacity: 1;
 }
