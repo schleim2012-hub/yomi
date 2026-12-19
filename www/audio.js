@@ -77,9 +77,108 @@ window.YomiAudio = (function () {
     return buf;
   }
 
+
+  // ---------- YOMI v6.0 Occasional Organic Japanese Horror Music Stems ----------
+  const MUSIC_MAP = {
+    music_bowing: "assets/audio/jp_horror_bowing.mp3",
+    music_koto: "assets/audio/jp_horror_koto_ma.mp3",
+    music_liminal: "assets/audio/jp_liminal_dreamcore.mp3",
+  };
+  const musicBuffers = {};
+  let musicSrc = null;
+  let musicGain = null;
+  let musicActiveKey = null;
+  let musicStopTimer = null;
+  let lastMusicStartTs = 0;
+
+  function preloadMusic() {
+    if (!ctx) return;
+    Object.entries(MUSIC_MAP).forEach(([key, url]) => {
+      if (musicBuffers[key]) return;
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+        .then((decoded) => { if (decoded) musicBuffers[key] = decoded; })
+        .catch(() => {});
+    });
+  }
+
+  function fadeOutJpMusic(fadeSec = 1.6) {
+    if (musicStopTimer) { clearTimeout(musicStopTimer); musicStopTimer = null; }
+    if (!ctx || !musicGain) {
+      musicActiveKey = null;
+      return;
+    }
+    const g = musicGain;
+    const s = musicSrc;
+    musicGain = null;
+    musicSrc = null;
+    musicActiveKey = null;
+    const t = ctx.currentTime;
+    try {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.15, fadeSec));
+    } catch (_) {}
+    setTimeout(() => {
+      try { if (s) s.stop(); } catch (_) {}
+    }, Math.round((fadeSec + 0.15) * 1000));
+  }
+
+  function playOccasionalJpMusic(mood = "dread", force = false) {
+    const c = ensure();
+    if (!c || paused) return false;
+    preloadMusic();
+    const now = performance.now();
+    if (!force && (musicActiveKey || (now - lastMusicStartTs < 24000))) return false;
+
+    let key = "music_koto";
+    if (mood === "liminal" || mood === "dreamcore" || mood === "pleasant") key = "music_liminal";
+    else if (mood === "dread" || mood === "abyss" || mood === "horror" || mood === "panic") key = "music_bowing";
+    else key = Math.random() < 0.5 ? "music_koto" : "music_bowing";
+
+    const buf = musicBuffers[key] || musicBuffers.music_koto || musicBuffers.music_bowing || musicBuffers.music_liminal;
+    if (!buf) {
+      // Retry shortly once decoded
+      if (force) setTimeout(() => playOccasionalJpMusic(mood, false), 900);
+      return false;
+    }
+
+    fadeOutJpMusic(0.8);
+    const t = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.36, t + 2.6);
+
+    const dur = Math.min(buf.duration || 22, 22);
+    g.gain.setValueAtTime(0.36, t + Math.max(3.5, dur - 3.4));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    src.connect(g);
+    g.connect(corridorBus || master);
+    src.start(t);
+    src.stop(t + dur + 0.1);
+
+    musicSrc = src;
+    musicGain = g;
+    musicActiveKey = key;
+    lastMusicStartTs = now;
+    musicStopTimer = setTimeout(() => {
+      if (musicSrc === src) {
+        musicSrc = null;
+        musicGain = null;
+        musicActiveKey = null;
+      }
+    }, Math.round((dur + 0.2) * 1000));
+    return true;
+  }
+
   function preloadSamples() {
     if (loadingStarted || !ctx) return;
     loadingStarted = true;
+    preloadMusic();
     Object.entries(SFX_MAP).forEach(([key, url]) => {
       fetch(url)
         .then((r) => (r.ok ? r.arrayBuffer() : null))
@@ -954,7 +1053,12 @@ window.YomiAudio = (function () {
   }
 
   return {
+    init: ensure,
     ensure,
+    playOccasionalJpMusic,
+    fadeOutJpMusic,
+    getLoadedMusic: () => Object.keys(musicBuffers),
+    isMusicPlaying: () => !!musicActiveKey,
     startIntroTrack,
     fadeOutIntroTrack,
     playBriefPsychoMusic,

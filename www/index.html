@@ -11,14 +11,24 @@
 <body>
   <div id="app" class="app">
     <div id="stage" class="stage" data-mood="normal">
+      <!-- ECHTE 3D-EGO-KABINE: Man steht mittendrin und schaut sich stufenlos in 3D um -->
       <div id="cabin-viewport" class="cabin-viewport">
-        <div id="cabin-track" class="cabin-track">
+        <div id="cabin-rig" class="cabin-rig">
 
-          <!-- LINKE WAND: Gebürstete 35mm-Edelstahlwand mit eingelassener Schacht-Systemtafel (地下昇降路系統図) -->
+          <!-- 3D DECKE mit eingelassener, flackernder japanischer Leuchtstoffröhre -->
+          <div class="cabin-cap wall-ceil" aria-hidden="true">
+            <div id="ceil-fixture" class="ceil-fixture">
+              <div class="ceil-tube"></div>
+            </div>
+          </div>
+
+          <!-- 3D BODEN mit geriffeltem dunklen Edelstahl-Bodenbelag -->
+          <div class="cabin-cap wall-floor" aria-hidden="true"></div>
+
+          <!-- LINKE WAND (90° 3D): Gebürstete 35mm-Edelstahlwand mit Schacht-Systemtafel -->
           <section id="wall-left" class="cabin-wall wall-left" aria-label="地下昇降路系統図">
             <div class="wall-canvas">
               <img class="wall-bg" src="assets/wall_left_v51.jpg" alt="" draggable="false" />
-              <div class="wall-seam seam-right" aria-hidden="true"></div>
               <div class="shaft-plaque">
                 <div class="plaque-bezel-screw tl"></div>
                 <div class="plaque-bezel-screw tr"></div>
@@ -39,21 +49,29 @@
                   </span>
                 </div>
               </div>
+              <div class="corner-trim corner-left" aria-hidden="true"></div>
+              <div class="corner-trim corner-right" aria-hidden="true"></div>
             </div>
           </section>
 
-          <!-- FRONTWAND: 100% Fotorealistische 35mm-Kabine, echte fotografierte Türen, 0% CSS-Buttons! -->
+          <!-- FRONTWAND (0° 3D): 100% Fotorealistische 35mm-Kabine + 5-Ebenen-3D-Tiefenparallaxe -->
           <section id="wall-front" class="cabin-wall wall-front" aria-label="正面扉">
             <div class="wall-canvas">
-              <!-- Ebene 1 (z:2): Strikt auf die echte Türöffnung begrenzt (0px Überlappung mit Bedienfeld!) -->
+              <!-- Strikt auf die echte Türöffnung begrenzt (0px Überlappung mit Bedienfeld!) -->
               <div id="door-opening" class="door-opening" style="left:16.944%;top:21.484%;width:64.722%;height:67.5%;">
+                <!-- Ebene 0 (Tiefer Flur): 116% Overscan + gegenläufige 3D-Tiefenparallaxe -->
                 <video id="scene-video" class="scene-video" loop muted playsinline preload="auto"></video>
                 <video id="scene-video-preload" class="scene-video-preload" loop muted playsinline preload="auto" aria-hidden="true"></video>
+                <!-- Ebene 1 (Volumetrischer Tiefennebel & Flur-Lichtkegel) -->
+                <div id="corridor-depth-fog" class="corridor-depth-fog" aria-hidden="true"></div>
                 <div id="corridor-tint" class="corridor-tint" aria-hidden="true"></div>
+                <!-- Ebene 2 (Tiefe Edelstahl-Türzarge & Schwellen-Schatten) -->
+                <div id="door-jamb-depth" class="door-jamb-depth" aria-hidden="true"></div>
                 <div id="corridor-vignette" class="corridor-vignette" aria-hidden="true"></div>
                 <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
                 <div id="shaft-scroll-h" class="shaft-scroll-h" aria-hidden="true"></div>
                 <div id="shaft-veil" class="shaft-veil" aria-hidden="true"></div>
+                <!-- Ebene 3 (Echte fotografierte Edelstahltüren mit Rauchglas) -->
                 <div id="door-leaves" class="door-leaves">
                   <img id="door-left" class="door-leaf door-left" src="assets/door_left_v51.png" alt="" draggable="false" />
                   <img id="door-right" class="door-leaf door-right" src="assets/door_right_v51.png" alt="" draggable="false" />
@@ -63,20 +81,20 @@
                 <div id="dreamcore-bloom" class="dreamcore-bloom" aria-hidden="true"></div>
               </div>
 
-              <!-- Filmischer Schwellen-Übergang (nur hinter dem Kabinenrahmen) -->
+              <!-- Filmischer Schwellen-Übergang (hinter Kabinenrahmen) -->
               <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
               <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
 
-              <!-- Ebene 2 (z:10): Echte 35mm-fotografierte Kabine inkl. physischem Metall-Bedienfeld -->
+              <!-- Ebene 4 (z:10): Echte 35mm-fotografierte Kabine inkl. physischem Metall-Bedienfeld -->
               <img id="cabin-frame" class="cabin-frame" src="assets/cabin_front_v51.png" alt="" draggable="false" />
 
-              <!-- Ebene 3 (z:15): Echte rote japanische LED-Anzeige im schwarzen Rauchglas-Oberlicht -->
+              <!-- Echte rote japanische LED-Anzeige im schwarzen Rauchglas-Oberlicht (bleibt bei Blackout sichtbar!) -->
               <div id="led-transom" class="led-transom" style="left:17.778%;top:11.562%;width:63.333%;height:7.031%;">
                 <span id="led-arrow" class="led-arrow">▼</span>
                 <span id="led-floor" class="led-floor">B1</span>
               </div>
 
-              <!-- Ebene 4 (z:20): 100% unsichtbare Hitboxen pixelgenau über den fotografierten Metall-Knöpfen -->
+              <!-- 100% unsichtbare Hitboxen pixelgenau über den fotografierten Metall-Knöpfen -->
               <div id="panel-hitboxes" class="panel-hitboxes" role="group" aria-label="操作盤">
                 <button class="hw-btn floor-btn" type="button" data-floor="2F" aria-label="2F" style="left:86.667%;top:35.078%;width:4.722%;height:2.656%;"></button>
                 <button class="hw-btn floor-btn" type="button" data-floor="1F" aria-label="1F" style="left:91.528%;top:35.078%;width:4.722%;height:2.656%;"></button>
@@ -93,31 +111,41 @@
                 <button id="btn-open" class="hw-btn hw-door-btn" type="button" aria-label="開" style="left:86.528%;top:53.047%;width:5%;height:2.969%;"></button>
                 <button id="btn-close" class="hw-btn hw-door-btn" type="button" aria-label="閉" style="left:91.389%;top:53.047%;width:5%;height:2.969%;"></button>
               </div>
+              <div class="corner-trim corner-left" aria-hidden="true"></div>
+              <div class="corner-trim corner-right" aria-hidden="true"></div>
             </div>
           </section>
 
-          <!-- RECHTE WAND: Verkratzter Spiegel + Echter fotografierter roter Metall-Notfallhebel (0% CSS-Pille!) -->
+          <!-- RECHTE WAND (-90° 3D): Verkratzter Spiegel (mit Grusel-Silhouette) + Roter Metall-Notfallhebel -->
           <section id="wall-right" class="cabin-wall wall-right" aria-label="鏡・非常復帰">
             <div class="wall-canvas">
               <img id="wall-right-up" class="wall-bg" src="assets/wall_right_v51_up.jpg" alt="" draggable="false" />
               <img id="wall-right-down" class="wall-bg wall-bg-down" src="assets/wall_right_v51_down.jpg" alt="" draggable="false" />
-              <div class="wall-seam seam-left" aria-hidden="true"></div>
 
               <!-- Spiegel-Anomalie exakt im fotografierten Edelstahl-Spiegel links -->
               <div id="mirror-glass" class="mirror-glass" style="left:0%;top:6.406%;width:35%;height:86.562%;" aria-hidden="true">
-                <div id="mirror-anomaly" class="mirror-anomaly"><div class="mirror-shadow-figure"></div></div>
+                <div id="mirror-anomaly" class="mirror-anomaly">
+                  <div class="mirror-shadow-figure">
+                    <div class="shadow-head"></div>
+                    <div class="shadow-eyes"><i></i><i></i></div>
+                    <div class="shadow-shoulders"></div>
+                  </div>
+                </div>
                 <div id="mirror-breath" class="mirror-breath"><span id="mirror-kanji" class="mirror-kanji">後ろ</span></div>
               </div>
 
               <!-- 100% unsichtbare Hitbox über dem echten fotografierten roten Metallhebel (= FULL RESET) -->
               <button id="btn-emergency-lever" class="hw-lever-hitbox" type="button" aria-label="非常復帰レバー" style="left:60.417%;top:32.812%;width:32.639%;height:42.188%;"></button>
+              <div class="corner-trim corner-left" aria-hidden="true"></div>
+              <div class="corner-trim corner-right" aria-hidden="true"></div>
             </div>
           </section>
 
         </div>
       </div>
 
-      <!-- Deckenlicht-Aussetzer, Traum-Blitz, Reset-Blackout, 35mm-Filmkorn, Vignette -->
+      <!-- Flackernde Neonröhre, echte Blackout-Sekunden, Traum-Blitz, Reset-Blackout, 35mm-Filmkorn, Vignette -->
+      <div id="ceiling-flicker-light" class="ceiling-flicker-light" aria-hidden="true"></div>
       <div id="ceiling-outage" class="ceiling-outage" aria-hidden="true"></div>
       <div id="link-flash" class="link-flash" aria-hidden="true"></div>
       <div id="blackout-reset" class="blackout-reset" aria-hidden="true">
@@ -147,7 +175,7 @@
         </div>
       </div>
 
-      <!-- Minimalistischer Startbildschirm (Video mit pointer-events:none für 100% zuverlässigen Android-Tap!) -->
+      <!-- Minimalistischer Startbildschirm -->
       <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI Start">
         <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" autoplay loop muted playsinline preload="auto"></video>
         <audio id="intro-audio" src="assets/sfx/intro_horror_drone.mp3" loop preload="auto"></audio>

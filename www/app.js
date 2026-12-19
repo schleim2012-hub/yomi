@@ -8,7 +8,7 @@
 (() => {
   "use strict";
 
-  const SAVE_KEY = "yomi_v51_state";
+  const SAVE_KEY = "yomi_v60_state";
   const RITUAL_SEQ = ["B4", "B2", "B10", "B5", "1F"];
 
   // ---------- 20 Native 480p Looping Video Worlds ----------
@@ -80,7 +80,11 @@
 
   // ---------- DOM ----------
   const stageEl          = document.getElementById("stage");
-  const cabinTrackEl     = document.getElementById("cabin-track");
+  const cabinRigEl       = document.getElementById("cabin-rig");
+  const ceilFixtureEl    = document.getElementById("ceil-fixture");
+  const ceilingFlickerEl = document.getElementById("ceiling-flicker-light");
+  const wallLeftEl       = document.getElementById("wall-left");
+  const wallFrontEl      = document.getElementById("wall-front");
   const wallRightEl      = document.getElementById("wall-right");
   const titleScreenEl    = document.getElementById("title-screen");
   const titleVideoEl     = document.getElementById("title-video");
@@ -199,41 +203,201 @@
   let shaftLateral = 0;
   let lastRafTs = 0;
 
-  // ---------- Bulletproof Unified Pointer & Touch Swipe Engine ----------
+  // ---------- YOMI v6.0: True 3D Ego Cabin Geometry, Inertial Head-Turning & Physics ----------
+  let yawCurrent = 0;       // degrees: -86 (left shaft map) .. 0 (front doors) .. +86 (right mirror/lever)
+  let yawTarget  = 0;
+  let yawVel     = 0;
+  let pitchCurrent = 0;     // degrees: -6 .. +6
+  let pitchTarget  = 0;
+
   let dragActive = false;
   let dragPointerId = null;
   let dragStartX = 0;
   let dragStartY = 0;
-  let dragDeltaX = 0;
-  let dragLockedHorizontal = false;
+  let dragLastX = 0;
+  let dragStartYaw = 0;
+  let dragStartPitch = 0;
+  let dragMoved = false;
   let lastButtonFireTs = 0;
+  let lastRightLookBreathTs = 0;
+
+  // Elevator physics jolt & vibration state
+  let joltY = 0;
+  let joltVelY = 0;
+  let joltX = 0;
+  let joltVelX = 0;
+  let joltRot = 0;
+  let rideVibIntensity = 0;
+  let flickerCooldown = 0;
+  let blackoutCooldown = 0;
+
+  function updateCabinGeometry() {
+    const w = stageEl.clientWidth || window.innerWidth || 412;
+    const h = stageEl.clientHeight || window.innerHeight || 915;
+    const camP  = Math.round(w * 0.50);
+    const wallR = Math.round(w * 0.505);
+    const wallW = wallR * 2;
+    const wallH = Math.ceil(h * (wallR / camP) * 1.03);
+    stageEl.style.setProperty("--cam-p", camP + "px");
+    stageEl.style.setProperty("--wall-r", wallR + "px");
+    stageEl.style.setProperty("--wall-w", wallW + "px");
+    stageEl.style.setProperty("--wall-h", wallH + "px");
+  }
+  updateCabinGeometry();
+  window.addEventListener("resize", updateCabinGeometry);
+
+  function haptic(pattern) {
+    try {
+      if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+    } catch {}
+  }
+
+  function triggerJolt(kind) {
+    if (kind === "start") {
+      joltVelY = 22;
+      joltVelX = (Math.random() - 0.5) * 8;
+      haptic([32, 22, 18]);
+    } else if (kind === "brake") {
+      joltVelY = -26;
+      joltVelX = (Math.random() - 0.5) * 10;
+      haptic([55, 28, 20]);
+    } else if (kind === "slam") {
+      joltVelY = 18;
+      joltVelX = (Math.random() - 0.5) * 28;
+      joltRot = (Math.random() - 0.5) * 1.8;
+      haptic([75, 25, 45]);
+    } else if (kind === "lateral") {
+      joltVelX = (Math.random() < 0.5 ? -1 : 1) * 24;
+      joltRot = (joltVelX > 0 ? 1 : -1) * 1.2;
+      haptic([40, 30, 40]);
+    }
+  }
+
+  function applyRigTransform(breathY, shakeX, shakeY, shakeRot) {
+    stageEl.style.setProperty("--yaw", yawCurrent.toFixed(2) + "deg");
+    stageEl.style.setProperty("--pitch", pitchCurrent.toFixed(2) + "deg");
+    stageEl.style.setProperty("--breath-y", breathY.toFixed(2) + "px");
+    stageEl.style.setProperty("--shake-x", shakeX.toFixed(2) + "px");
+    stageEl.style.setProperty("--shake-y", shakeY.toFixed(2) + "px");
+    stageEl.style.setProperty("--shake-r", shakeRot.toFixed(3) + "deg");
+
+    // 5-Layer 3D Depth Parallax inside the door opening
+    const peerYaw = Math.max(-48, Math.min(48, yawCurrent));
+    const farX  = (-peerYaw * 0.65) - (shakeX * 0.95);
+    const farY  = (-pitchCurrent * 1.8) - (breathY * 0.55) - (shakeY * 0.85);
+    const midX  = (-peerYaw * 0.35) - (shakeX * 0.45);
+    const midY  = (-pitchCurrent * 0.95) - (breathY * 0.28);
+    const nearX = (-peerYaw * 0.14);
+    const nearY = (-pitchCurrent * 0.35);
+    const zoom  = 1.045 + (doorGap * 0.035) + (Math.abs(peerYaw) * 0.0009);
+
+    stageEl.style.setProperty("--par-far-x", farX.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-far-y", farY.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-mid-x", midX.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-mid-y", midY.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-near-x", nearX.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-near-y", nearY.toFixed(2) + "px");
+    stageEl.style.setProperty("--par-zoom", zoom.toFixed(4));
+
+    const activeIdx = yawCurrent < -42 ? 0 : yawCurrent > 42 ? 2 : 1;
+    if (wallLeftEl) wallLeftEl.classList.toggle("wall-active", activeIdx === 0);
+    if (wallFrontEl) wallFrontEl.classList.toggle("wall-active", activeIdx === 1);
+    if (wallRightEl) wallRightEl.classList.toggle("wall-active", activeIdx === 2);
+  }
+
+  function setAngle(yawDeg, pitchDeg = 0, immediate = false) {
+    const clampedYaw = Math.max(-88, Math.min(88, yawDeg));
+    const clampedPitch = Math.max(-6, Math.min(6, pitchDeg));
+    yawTarget = clampedYaw;
+    pitchTarget = clampedPitch;
+    if (immediate) {
+      yawCurrent = clampedYaw;
+      pitchCurrent = clampedPitch;
+      yawVel = 0;
+    }
+    if (clampedYaw < -48) {
+      currentWall = 0;
+      drawShaftMap();
+    } else if (clampedYaw > 48) {
+      currentWall = 2;
+      updateMirrorVisuals();
+    } else {
+      currentWall = 1;
+    }
+    applyRigTransform(0, 0, 0, 0);
+  }
 
   function setWall(idx, animate = true) {
     currentWall = Math.max(0, Math.min(2, idx));
-    cabinTrackEl.classList.toggle("snapping", animate);
-    const pct = -currentWall * 33.3333;
-    cabinTrackEl.style.transform = `translate3d(${pct}%, 0, 0)`;
-    if (currentWall === 0) drawShaftMap();
-    if (currentWall === 2) updateMirrorVisuals();
+    const targetYaw = currentWall === 0 ? -86 : currentWall === 2 ? 86 : 0;
+    setAngle(targetYaw, 0, !animate);
   }
 
-  function finishSwipe() {
+  function hitTest3DButtons(clientX, clientY) {
+    const now = performance.now();
+    if (now - lastButtonFireTs < 110) return false;
+
+    // Facing FRONT WALL: pick closest button within +8px thumb-friendly radius (zero neighbor bleed on 360x800!)
+    if (Math.abs(yawCurrent) < 42) {
+      const pad = 8;
+      const candidates = [];
+      for (const btn of floorBtnEls) candidates.push({ el: btn, fn: () => handleFloorPress(btn.dataset.floor) });
+      if (btnOpenEl) candidates.push({ el: btnOpenEl, fn: pressOpenBtn });
+      if (btnCloseEl) candidates.push({ el: btnCloseEl, fn: pressCloseBtn });
+      let best = null;
+      let bestDist = Infinity;
+      for (const c of candidates) {
+        const r = c.el.getBoundingClientRect();
+        if (r.width > 0 && clientX >= r.left - pad && clientX <= r.right + pad && clientY >= r.top - pad && clientY <= r.bottom + pad) {
+          const dx = clientX - (r.left + r.width * 0.5);
+          const dy = clientY - (r.top + r.height * 0.5);
+          const d = dx * dx + dy * dy;
+          if (d < bestDist) { bestDist = d; best = c; }
+        }
+      }
+      if (best) {
+        lastButtonFireTs = now;
+        best.fn();
+        return true;
+      }
+    }
+
+    // Facing RIGHT WALL: check physical red metal emergency lever (= FULL RESET)
+    if (yawCurrent > 42 && leverBtnEl) {
+      const r = leverBtnEl.getBoundingClientRect();
+      if (r.width > 0 && clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        lastButtonFireTs = now;
+        triggerEmergencyFullReset();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function finishSwipe(endX, endY) {
     if (!dragActive) return;
-    const dx = dragDeltaX;
-    const wasHorizontal = dragLockedHorizontal;
+    const wasTap = !dragMoved;
     dragActive = false;
     dragPointerId = null;
-    dragDeltaX = 0;
-    dragLockedHorizontal = false;
 
-    const threshold = Math.max(44, (stageEl.clientWidth || 412) * 0.14);
-    if (wasHorizontal && dx > threshold && currentWall > 0) {
-      setWall(currentWall - 1, true);
-    } else if (wasHorizontal && dx < -threshold && currentWall < 2) {
-      setWall(currentWall + 1, true);
-    } else {
-      setWall(currentWall, true);
+    if (wasTap && typeof endX === "number" && typeof endY === "number") {
+      if (hitTest3DButtons(endX, endY)) return;
     }
+
+    const predictedYaw = yawCurrent + yawVel * 8.5;
+    if (predictedYaw < -46) {
+      setWall(0, true);
+    } else if (predictedYaw > 46) {
+      setWall(2, true);
+      const now = performance.now();
+      if (state.ride >= 2 && (now - lastRightLookBreathTs) > 14000 && Math.random() < 0.45) {
+        lastRightLookBreathTs = now;
+        if (window.YomiAudio && window.YomiAudio.playBehindBreath) window.YomiAudio.playBehindBreath(0.32);
+      }
+    } else {
+      setWall(1, true);
+    }
+    pitchTarget = 0;
   }
 
   stageEl.addEventListener("pointerdown", (e) => {
@@ -243,35 +407,40 @@
     dragPointerId = e.pointerId;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    dragDeltaX = 0;
-    dragLockedHorizontal = false;
-    cabinTrackEl.classList.remove("snapping");
+    dragLastX = e.clientX;
+    dragStartYaw = yawCurrent;
+    dragStartPitch = pitchCurrent;
+    dragMoved = false;
+    yawVel = 0;
   });
 
   window.addEventListener("pointermove", (e) => {
     if (!dragActive || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
-    if (!dragLockedHorizontal) {
-      if (Math.abs(dx) < 12) return;
-      if (Math.abs(dy) > Math.abs(dx) * 1.35) {
-        dragActive = false;
-        dragPointerId = null;
-        return;
-      }
-      dragLockedHorizontal = true;
-    }
-    dragDeltaX = dx;
+    if (!dragMoved && Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+    dragMoved = true;
+
     const w = stageEl.clientWidth || 412;
-    const basePct = -currentWall * 33.3333;
-    const deltaPct = (dx / w) * 33.3333;
-    const clamped = Math.max(-66.6666, Math.min(0, basePct + deltaPct));
-    cabinTrackEl.style.transform = `translate3d(${clamped}%, 0, 0)`;
+    const h = stageEl.clientHeight || 915;
+    const degPerPx = 112 / w;
+    const nextYaw = Math.max(-88, Math.min(88, dragStartYaw - dx * degPerPx));
+    const stepDx = e.clientX - dragLastX;
+    dragLastX = e.clientX;
+    yawVel = -stepDx * degPerPx;
+
+    yawCurrent = nextYaw;
+    yawTarget = nextYaw;
+    pitchTarget = Math.max(-6, Math.min(6, dragStartPitch + (dy / h) * 16));
+    pitchCurrent = pitchTarget;
+
+    if (yawCurrent < -45) drawShaftMap();
+    if (yawCurrent > 45) updateMirrorVisuals();
   });
 
   window.addEventListener("pointerup", (e) => {
     if (!dragActive || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
-    finishSwipe();
+    finishSwipe(e.clientX, e.clientY);
   });
 
   window.addEventListener("pointercancel", () => finishSwipe());
@@ -331,8 +500,10 @@
   }
 
   function updateMirrorVisuals() {
-    const showShadow = state.passengerAboard || state.abyss >= 2.2;
+    const showShadow = state.passengerAboard || state.ride >= 2 || state.abyss >= 1 || state.mirror >= 1;
+    const intenseShadow = state.abyss >= 2 || state.shaft === "B" || phase === "SHOCK";
     mirrorAnomalyEl.classList.toggle("visible", showShadow);
+    mirrorAnomalyEl.classList.toggle("intense", intenseShadow);
     const showBreath = state.ride >= 2 && (state.abyss >= 1.5 || state.mirror >= 1.5 || state.passengerAboard);
     mirrorBreathEl.classList.toggle("visible", showBreath);
     if (showBreath) {
@@ -347,10 +518,17 @@
     after(260, () => linkFlashEl.classList.remove("show"));
   }
 
-  function triggerCeilingOutage(ms = 650) {
+  function triggerCeilingOutage(ms = 1050) {
     ceilingOutageEl.classList.add("on");
+    if (ceilFixtureEl) ceilFixtureEl.classList.add("dead");
+    if (ceilingFlickerEl) ceilingFlickerEl.classList.add("flicker-dim");
     if (window.YomiAudio && window.YomiAudio.playCeilingOutage) window.YomiAudio.playCeilingOutage();
-    after(ms, () => ceilingOutageEl.classList.remove("on"));
+    haptic([25, 40, 20]);
+    after(ms, () => {
+      ceilingOutageEl.classList.remove("on");
+      if (ceilFixtureEl) ceilFixtureEl.classList.remove("dead");
+      if (ceilingFlickerEl) ceilingFlickerEl.classList.remove("flicker-dim");
+    });
   }
 
   function setDoorsPosition(gap01) {
@@ -570,6 +748,21 @@
 
     loadSceneVideo(currentScene.video);
     setDoorsPosition(0);
+    triggerJolt(dest.mode === "lateral" ? "lateral" : "start");
+    rideVibIntensity = dest.shaft === "B" ? 1.45 : dest.row <= 2 ? 0.55 : 0.95;
+
+    // Occasional atmospheric Japanese horror music ("ab und zu")
+    if (window.YomiAudio && window.YomiAudio.playOccasionalJpMusic) {
+      const wantMusic = dest.ending || state.ride === 2 || (state.ride > 2 && state.ride % 3 === 0) || dest.row <= 2;
+      if (wantMusic && currentScene.kind !== "threat") {
+        const musicMood = dest.row <= 2 ? "liminal" : dest.shaft === "B" ? "dread" : currentScene.amb || "normal";
+        after(1200, () => {
+          if (phase === "RIDING" || phase === "OPEN") {
+            window.YomiAudio.playOccasionalJpMusic(musicMood, state.ride === 2 || !!dest.ending);
+          }
+        });
+      }
+    }
     glassFrostEl.classList.remove("visible");
     dreamcoreBloomEl.classList.toggle("active", state.row <= 2);
 
@@ -665,9 +858,14 @@
   }
 
   function arriveAtFloor(dest) {
+    rideVibIntensity = 0;
+    triggerJolt("brake");
     if (window.YomiAudio) {
+      if (currentScene.kind === "threat" && window.YomiAudio.fadeOutJpMusic) {
+        window.YomiAudio.fadeOutJpMusic(0.9);
+      }
       if (dest.row <= 2 && window.YomiAudio.playDreamcoreChime) window.YomiAudio.playDreamcoreChime();
-      else if (window.YomiAudio.playChime) window.YomiAudio.playChime();
+      else if (window.YomiAudio.playBing) window.YomiAudio.playBing();
     }
 
     if (dest.row <= 2 || dest.ending) {
@@ -751,6 +949,7 @@
       closeDoors(() => {
         glassImpactEl.classList.add("hit");
         glassFrostEl.classList.add("visible");
+        triggerJolt("slam");
         if (window.YomiAudio && window.YomiAudio.playOutsideSlam) window.YomiAudio.playOutsideSlam();
         after(420, () => glassImpactEl.classList.remove("hit"));
         after(1150, nextRideStep);
@@ -1070,34 +1269,78 @@
     const dt = lastRafTs ? Math.min(0.05, (ts - lastRafTs) / 1000) : 0.016;
     lastRafTs = ts;
 
-    if (Math.abs(doorTarget - doorGap) > 0.002) {
-      const speed = doorStyle === "rusty" ? 0.85 : doorStyle === "dreamcore" ? 1.15 : 1.75;
-      const step = Math.sign(doorTarget - doorGap) * Math.min(Math.abs(doorTarget - doorGap), dt * speed);
-      setDoorsPosition(doorGap + step);
+    if (!dragActive) {
+      const k = Math.min(1, dt * 8.5);
+      yawCurrent += (yawTarget - yawCurrent) * k;
+      pitchCurrent += (pitchTarget - pitchCurrent) * k;
+      if (Math.abs(yawTarget - yawCurrent) < 0.04) yawCurrent = yawTarget;
+      if (Math.abs(pitchTarget - pitchCurrent) < 0.02) pitchCurrent = pitchTarget;
     }
 
-    if (phase === "RIDING") {
-      if (shaftSpeed !== 0) {
-        shaftOffsetY = (shaftOffsetY + shaftSpeed * dt) % 1024;
-        shaftScrollEl.style.backgroundPosition = `0 ${shaftOffsetY.toFixed(1)}px`;
+    joltVelY += (-joltY * 140 - joltVelY * 13) * dt;
+    joltY += joltVelY * dt;
+    joltVelX += (-joltX * 150 - joltVelX * 14) * dt;
+    joltX += joltVelX * dt;
+    joltRot *= Math.pow(0.04, dt);
+
+    let vibX = 0, vibY = 0, vibRot = 0;
+    if (phase === "RIDING" && rideVibIntensity > 0) {
+      vibX = (Math.sin(ts * 0.055) * 0.85 + Math.cos(ts * 0.13) * 0.55) * rideVibIntensity;
+      vibY = (Math.sin(ts * 0.082) * 1.15 + Math.cos(ts * 0.19) * 0.65) * rideVibIntensity;
+      vibRot = Math.sin(ts * 0.041) * 0.18 * rideVibIntensity;
+
+      flickerCooldown -= dt;
+      if (flickerCooldown <= 0) {
+        flickerCooldown = (state.shaft === "B" ? 1.4 : 3.2) + Math.random() * 3.5;
+        if (Math.random() < (state.shaft === "B" ? 0.55 : 0.28)) {
+          if (ceilFixtureEl) ceilFixtureEl.classList.add("dim");
+          if (ceilingFlickerEl) ceilingFlickerEl.classList.add("flicker-dim");
+          if (window.YomiAudio && window.YomiAudio.playFlickerSnap) window.YomiAudio.playFlickerSnap();
+          after(90 + Math.random() * 140, () => {
+            if (ceilFixtureEl) ceilFixtureEl.classList.remove("dim");
+            if (ceilingFlickerEl) ceilingFlickerEl.classList.remove("flicker-dim");
+          });
+        }
       }
-      if (shaftLateral !== 0) {
-        shaftOffsetX = (shaftOffsetX + shaftLateral * dt) % 1024;
-        shaftScrollHEl.style.backgroundPosition = `${shaftOffsetX.toFixed(1)}px 0`;
+      blackoutCooldown -= dt;
+      if (blackoutCooldown <= 0 && state.ride >= 2) {
+        blackoutCooldown = 16 + Math.random() * 18;
+        if (Math.random() < (state.shaft === "B" ? 0.42 : 0.18)) {
+          triggerCeilingOutage(850 + Math.random() * 750);
+        }
       }
+    }
+
+    const breathY = phase === "TITLE" ? 0 : Math.sin(ts * 0.00145) * 2.4;
+    applyRigTransform(breathY, joltX + vibX, joltY + vibY, joltRot + vibRot);
+
+    if (Math.abs(doorGap - doorTarget) > 0.002) {
+      const rate = doorStyle === "rusty" ? 1.55 : doorStyle === "dreamcore" ? 1.7 : 2.8;
+      const step = rate * dt;
+      if (doorGap < doorTarget) doorGap = Math.min(doorTarget, doorGap + step);
+      else doorGap = Math.max(doorTarget, doorGap - step);
+      setDoorsPosition(doorGap);
+    }
+
+    if (shaftSpeed !== 0) {
+      shaftOffsetY = (shaftOffsetY + shaftSpeed * dt * 260) % 512;
+      shaftScrollEl.style.backgroundPosition = `0 ${shaftOffsetY.toFixed(1)}px`;
+    }
+    if (shaftLateral !== 0) {
+      shaftOffsetX = (shaftOffsetX + shaftLateral * dt * 260) % 512;
+      shaftScrollHEl.style.backgroundPosition = `${shaftOffsetX.toFixed(1)}px 0`;
     }
 
     requestAnimationFrame(tick);
   }
 
-  // ---------- Start Screen Entry ----------
   function startGame() {
     if (phase !== "TITLE") return;
     phase = "ENTERING";
     titleScreenEl.classList.add("entering");
     if (introAudioEl) { try { introAudioEl.pause(); } catch {} }
-    if (window.YomiAudio && window.YomiAudio.init) {
-      try { window.YomiAudio.init(); } catch {}
+    if (window.YomiAudio && window.YomiAudio.ensure) {
+      try { window.YomiAudio.ensure(); } catch {}
     }
     after(720, () => {
       titleScreenEl.classList.add("hidden");
@@ -1133,10 +1376,24 @@
 
   requestAnimationFrame(tick);
 
-  window.__YOMI_V51__ = {
-    getState: () => ({ ...state, phase, currentWall, doorGap, currentSceneId: currentScene.id, videoSrc: sceneVideoEl.getAttribute("src"), videoTime: sceneVideoEl.currentTime, videoPaused: sceneVideoEl.paused }),
+  const api = {
+    getState: () => ({
+      ...state,
+      phase,
+      currentWall,
+      yaw: Number(yawCurrent.toFixed(1)),
+      pitch: Number(pitchCurrent.toFixed(1)),
+      doorGap,
+      currentSceneId: currentScene.id,
+      videoSrc: sceneVideoEl.getAttribute("src"),
+      videoTime: sceneVideoEl.currentTime,
+      videoPaused: sceneVideoEl.paused,
+      loadedMusic: window.YomiAudio && window.YomiAudio.getLoadedMusic ? window.YomiAudio.getLoadedMusic() : [],
+      musicPlaying: window.YomiAudio && window.YomiAudio.isMusicPlaying ? window.YomiAudio.isMusicPlaying() : false,
+    }),
     startGame,
     setWall: (w) => setWall(w, false),
+    setAngle: (yaw, pitch = 0) => setAngle(yaw, pitch, true),
     pressFloor: (f) => handleFloorPress(f),
     pressOpen: pressOpenBtn,
     pressClose: pressCloseBtn,
@@ -1144,6 +1401,10 @@
     setLeverPulledForShot: (pulled) => wallRightEl.classList.toggle("lever-pulled", !!pulled),
     fastRide: (ms = 500) => startRide(ms),
     setDoorsForShot: (g) => { doorTarget = g; setDoorsPosition(g); },
+    triggerBlackout: (ms = 1100) => triggerCeilingOutage(ms),
+    triggerHorrorMusic: (mood = "dread") => window.YomiAudio && window.YomiAudio.playOccasionalJpMusic ? window.YomiAudio.playOccasionalJpMusic(mood, true) : false,
     forceEnding: (id) => { if (ENDINGS[id]) { loadSceneVideo(ENDINGS[id].video); setDoorsPosition(1); showEnding(ENDINGS[id]); } },
   };
+  window.__YOMI_V60__ = api;
+  window.__YOMI_V51__ = api;
 })();

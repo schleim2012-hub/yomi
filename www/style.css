@@ -1,97 +1,184 @@
 /* ============================================================
-   YOMI v5.1 — Authentic 35mm Japanese Psychological Horror
-   0% Fake CSS Buttons · 0% Fake CSS Lever · 100% Photorealistic
-   Waterproof Android WebView Touch & Exact Aspect-Locked Hitboxes
+   YOMI v6.0 — True 3D First-Person Ego Cabin + 5-Layer Depth Parallax
+   + Authentic 35mm Photorealistic Hardware (0% CSS Buttons, 0% Door Overlap)
+   + Elevator Physics, Fluorescent Flicker, Blackouts & Mirror Horror
    ============================================================ */
-*, *::before, *::after {
+
+* {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 
 html, body {
-  margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #030404;
-  color: #dce3e0;
-  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  background: #020303;
+  color: #d6dcd8;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   touch-action: none;
-  overscroll-behavior: none;
 }
 
 .app {
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #030404;
-  overflow: hidden;
+  background: #020303;
 }
 
+/* Full-bleed portrait stage on phones (ZERO ugly black letterbox bars!) */
 .stage {
   position: relative;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
-  background: #030404;
-  touch-action: none;
+  background: #020303;
+  --cam-p: 215px;
+  --wall-w: 446px;
+  --wall-h: 970px;
+  --wall-r: 223px;
+  --yaw: 0deg;
+  --pitch: 0deg;
+  --breath-y: 0px;
+  --shake-x: 0px;
+  --shake-y: 0px;
+  --shake-r: 0deg;
+  --par-far-x: 0px;
+  --par-far-y: 0px;
+  --par-mid-x: 0px;
+  --par-mid-y: 0px;
+  --par-near-x: 0px;
+  --par-near-y: 0px;
+  --par-zoom: 1.04;
 }
 
-/* ---------- 3-Wall Horizontal Cabin Pan ---------- */
+@media (min-aspect-ratio: 10/16) {
+  .stage {
+    width: calc(100vh * 0.5625);
+    max-width: 100vw;
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.96);
+  }
+}
+
+/* ============================================================
+   TRUE 3D EGO CABIN — Continuous 3D Head-Turning Inside Real Space
+   ============================================================ */
 .cabin-viewport {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  isolation: isolate;
+  transform: translateZ(0);
+  perspective: var(--cam-p);
+  perspective-origin: 50% 50%;
   overflow: hidden;
-  background: #030404;
-  touch-action: none;
+  background: #020304;
 }
 
-.cabin-track {
+.cabin-rig {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 300%;
-  height: 100%;
-  display: flex;
-  transform: translate3d(-33.3333%, 0, 0);
+  inset: 0;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(var(--shake-x), calc(var(--breath-y) + var(--shake-y)), var(--cam-p))
+    rotateZ(var(--shake-r))
+    rotateX(var(--pitch))
+    rotateY(var(--yaw));
   will-change: transform;
 }
 
-.cabin-track.snapping {
-  transition: transform 0.34s cubic-bezier(0.22, 0.72, 0.25, 1);
+.cabin-wall {
+  position: absolute;
+  width: var(--wall-w);
+  height: var(--wall-h);
+  left: calc((100% - var(--wall-w)) / 2);
+  top: calc((100% - var(--wall-h)) / 2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  background: #050707;
+  pointer-events: none;
+}
+.cabin-wall.wall-active {
+  pointer-events: auto;
 }
 
-.cabin-wall {
-  position: relative;
-  width: 33.3333%;
-  height: 100%;
-  flex: 0 0 33.3333%;
+.wall-front {
+  transform: translateZ(calc(var(--wall-r) * -1));
+}
+.wall-left {
+  transform: rotateY(90deg) translateZ(calc(var(--wall-r) * -1));
+}
+.wall-right {
+  transform: rotateY(-90deg) translateZ(calc(var(--wall-r) * -1));
+}
+
+/* 3D Ceiling & Ribbed Steel Floor */
+.cabin-cap {
+  position: absolute;
+  width: var(--wall-w);
+  height: var(--wall-w);
+  left: calc((100% - var(--wall-w)) / 2);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.wall-ceil {
+  top: calc((100% - var(--wall-h)) / 2);
+  transform-origin: center top;
+  transform: translateZ(calc(var(--wall-r) * -1)) rotateX(-90deg);
+  background:
+    radial-gradient(ellipse at 50% 50%, #242b29 0%, #0b0e0f 58%, #040506 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  isolation: isolate;
-  background: linear-gradient(180deg, #070807 0%, #030404 16%, #030404 84%, #050606 100%);
 }
 
-/* Aspect-locked 9:16 coordinate plane: guarantees 0% distortion & pixel-exact hitboxes on ALL Android screens (412x915, 360x800, 390x844) */
+.ceil-fixture {
+  width: 68%;
+  height: 22%;
+  border-radius: 3px;
+  padding: 6px;
+  background: #101414;
+  border: 2px solid #2b3230;
+  box-shadow: 0 0 38px rgba(196, 224, 212, 0.34), inset 0 0 10px rgba(0, 0, 0, 0.85);
+  transition: opacity 0.06s linear;
+}
+.ceil-tube {
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e7f6ee 0%, #b9d2c7 50%, #dfeee6 100%);
+  box-shadow: 0 0 26px rgba(215, 245, 232, 0.78);
+}
+.ceil-fixture.dim {
+  opacity: 0.25;
+}
+.ceil-fixture.dead {
+  opacity: 0.03;
+}
+
+.wall-floor {
+  top: calc((100% + var(--wall-h)) / 2);
+  transform-origin: center top;
+  transform: translateZ(calc(var(--wall-r) * -1)) rotateX(90deg);
+  background:
+    repeating-linear-gradient(0deg, #0b0d0e 0px, #0b0d0e 4px, #161a1b 4px, #161a1b 7px),
+    radial-gradient(circle at 50% 50%, rgba(50, 58, 56, 0.28), #030404 75%);
+}
+
 .wall-canvas {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 16;
-  max-height: 100%;
-  max-width: calc(100vh * 0.5625);
-  max-width: calc(100dvh * 0.5625);
+  height: 100%;
   overflow: hidden;
-  background: #040505;
-  box-shadow: 0 0 42px rgba(0, 0, 0, 0.95);
+  background: #040506;
 }
 
 .wall-bg {
@@ -100,57 +187,39 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: fill;
-  pointer-events: none;
   z-index: 1;
+  pointer-events: none;
 }
 
 .wall-bg-down {
   opacity: 0;
   z-index: 2;
-  transition: opacity 0.07s linear;
+  transition: opacity 0.14s ease;
 }
 .wall-right.lever-pulled .wall-bg-down {
   opacity: 1;
 }
 
-.wall-seam {
+/* Authentic Brushed-Steel 90° 3D Cabin Corner Pillars */
+.corner-trim {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 22px;
+  width: 18px;
   pointer-events: none;
-  z-index: 25;
+  z-index: 24;
 }
-.seam-right {
-  right: 0;
-  background: linear-gradient(270deg, rgba(0,0,0,0.92) 0%, rgba(65,78,74,0.16) 45%, transparent 100%);
-}
-.seam-left {
+.corner-left {
   left: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(65,78,74,0.16) 45%, transparent 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.94) 0%, rgba(15, 19, 18, 0.65) 35%, rgba(130, 145, 140, 0.14) 55%, transparent 100%);
 }
-
-/* ---------- Subtle 35mm Atmospheric Mood Grading ---------- */
-.stage[data-mood="abyss"] .cabin-frame,
-.stage[data-mood="abyss"] .wall-bg {
-  filter: contrast(1.08) brightness(0.84) saturate(0.85);
-}
-.stage[data-mood="dreamcore"] .cabin-frame,
-.stage[data-mood="dreamcore"] .wall-bg {
-  filter: brightness(1.10) contrast(0.96) saturate(0.92);
-}
-.stage[data-mood="mirror"] .cabin-frame,
-.stage[data-mood="mirror"] .wall-bg {
-  filter: contrast(1.06) hue-rotate(-6deg) saturate(0.95);
-}
-.stage[data-mood="return"] .cabin-frame,
-.stage[data-mood="return"] .wall-bg {
-  filter: brightness(1.12) contrast(1.02) saturate(1.04);
+.corner-right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.94) 0%, rgba(15, 19, 18, 0.65) 35%, rgba(130, 145, 140, 0.14) 55%, transparent 100%);
 }
 
 /* ============================================================
-   FRONT WALL — STRICT PHOTOGRAPHED HARDWARE LAYERING
-   #door-opening (z:2) -> #cabin-frame (z:10) -> #led-transom (z:15) -> #panel-hitboxes (z:20)
+   FRONT WALL — 5-LAYER 3D DEPTH PARALLAX + ZERO DOOR OVERLAP
    ============================================================ */
 .door-opening {
   position: absolute;
@@ -162,17 +231,20 @@ html, body {
   pointer-events: none;
 }
 
+/* Plane 0: Deep Corridor Video (116% overscan + counter-shift 3D depth parallax) */
 .scene-video,
 .scene-video-preload {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
   object-fit: cover;
   z-index: 1;
   background: #020303;
   opacity: 0;
   pointer-events: none;
+  transform: translate3d(var(--par-far-x), var(--par-far-y), 0) scale(var(--par-zoom));
+  will-change: transform, opacity;
   transition: opacity 0.28s ease;
 }
 .scene-video.video-ready {
@@ -188,29 +260,59 @@ video::-webkit-media-controls-start-playback-button {
   -webkit-appearance: none !important;
 }
 
+/* Plane 1: Volumetric Corridor Depth Fog & Light Shaft (midground parallax) */
+.corridor-depth-fog {
+  position: absolute;
+  inset: -6%;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate3d(var(--par-mid-x), var(--par-mid-y), 0);
+  will-change: transform;
+  opacity: 0.52;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(168, 205, 194, 0.22) 0%, rgba(72, 98, 92, 0.08) 42%, transparent 74%),
+    linear-gradient(180deg, rgba(165, 200, 190, 0.14) 0%, transparent 45%, rgba(8, 12, 12, 0.35) 100%);
+  transition: background 0.9s ease, opacity 0.9s ease;
+}
+
 .corridor-tint {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
   mix-blend-mode: multiply;
-  opacity: 0.24;
-  background: radial-gradient(circle at 50% 44%, transparent 32%, rgba(4, 10, 8, 0.85) 100%);
+  opacity: 0.28;
+  background: radial-gradient(circle at 50% 44%, transparent 28%, rgba(4, 10, 8, 0.88) 100%);
+}
+
+/* Plane 2: Recessed Steel Door Jamb & Threshold Depth Shadow (near parallax) */
+.door-jamb-depth {
+  position: absolute;
+  inset: -2%;
+  z-index: 4;
+  pointer-events: none;
+  transform: translate3d(var(--par-near-x), var(--par-near-y), 0);
+  box-shadow:
+    inset 18px 0 28px rgba(0, 0, 0, 0.88),
+    inset -18px 0 28px rgba(0, 0, 0, 0.88),
+    inset 0 24px 30px rgba(0, 0, 0, 0.85),
+    inset 0 -22px 28px rgba(0, 0, 0, 0.82);
 }
 
 .corridor-vignette {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
-  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.9), inset 0 18px 28px rgba(0, 0, 0, 0.72);
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.9);
 }
 
 .shaft-scroll,
 .shaft-scroll-h {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 5;
   opacity: 0;
   pointer-events: none;
   background-image: url("assets/shaft_wall.jpg");
@@ -231,7 +333,7 @@ video::-webkit-media-controls-start-playback-button {
 .shaft-veil {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 6;
   opacity: 0;
   background: linear-gradient(180deg, rgba(2,4,4,0.68), rgba(2,4,4,0.34), rgba(2,4,4,0.74));
   pointer-events: none;
@@ -241,11 +343,11 @@ video::-webkit-media-controls-start-playback-button {
   opacity: 1;
 }
 
-/* Real photographed steel door leaves with smoky glass panes */
+/* Plane 3: Real photographed steel door leaves strictly clipped inside .door-opening */
 .door-leaves {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 7;
   overflow: hidden;
   pointer-events: none;
 }
@@ -271,10 +373,10 @@ video::-webkit-media-controls-start-playback-button {
 .glass-impact {
   position: absolute;
   inset: 0;
-  z-index: 7;
+  z-index: 8;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.34) 0%, rgba(160, 185, 180, 0.08) 46%, transparent 72%);
+  background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.36) 0%, rgba(160, 185, 180, 0.1) 46%, transparent 72%);
   transition: opacity 0.14s ease;
 }
 .glass-impact.hit {
@@ -284,7 +386,7 @@ video::-webkit-media-controls-start-playback-button {
 .glass-frost {
   position: absolute;
   inset: 0;
-  z-index: 8;
+  z-index: 9;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.9s ease;
@@ -299,7 +401,7 @@ video::-webkit-media-controls-start-playback-button {
   width: 78px;
   height: 112px;
   border-radius: 42% 48% 36% 40%;
-  background: radial-gradient(ellipse at 50% 58%, rgba(210, 224, 222, 0.22) 0%, rgba(190, 206, 205, 0.09) 55%, transparent 75%);
+  background: radial-gradient(ellipse at 50% 58%, rgba(210, 224, 222, 0.26) 0%, rgba(190, 206, 205, 0.1) 55%, transparent 75%);
   filter: blur(4px);
 }
 
@@ -309,7 +411,7 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 9;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(225, 245, 255, 0.26), transparent 68%);
+  background: radial-gradient(circle at 50% 45%, rgba(225, 245, 255, 0.3), transparent 68%);
   transition: opacity 1.1s ease;
 }
 .dreamcore-bloom.active {
@@ -320,7 +422,7 @@ video::-webkit-media-controls-start-playback-button {
 .passby-veil {
   position: absolute;
   inset: 0;
-  z-index: 8;
+  z-index: 9;
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.92) 45%, rgba(0,0,0,0.96) 55%, transparent 100%);
@@ -348,14 +450,14 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 9;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at 18% 92%, rgba(0,0,0,0.58) 0%, transparent 52%);
+  background: radial-gradient(ellipse at 18% 92%, rgba(0,0,0,0.62) 0%, transparent 52%);
   transition: opacity 1.2s ease;
 }
 .cabin-presence.active {
   opacity: 1;
 }
 
-/* Photographed 35mm cabin frame (transparent doorway cutout, engraved steel buttons baked in!) */
+/* Plane 4: Photographed 35mm cabin frame (transparent doorway cutout, engraved steel buttons baked in!) */
 .cabin-frame {
   position: absolute;
   inset: 0;
@@ -414,7 +516,7 @@ video::-webkit-media-controls-start-playback-button {
   text-shadow: 0 0 12px rgba(255, 28, 18, 1);
 }
 
-/* 100% INVISIBLE PHOTOREALISTIC HARDWARE BUTTON HITBOXES (0% CSS shapes, ONLY realistic LED ring glow when lit!) */
+/* 100% INVISIBLE PHOTOREALISTIC HARDWARE BUTTON HITBOXES */
 .panel-hitboxes {
   position: absolute;
   inset: 0;
@@ -436,12 +538,10 @@ video::-webkit-media-controls-start-playback-button {
   appearance: none;
   outline: none;
 }
-
 .hw-door-btn {
   border-radius: 4px;
 }
 
-/* Subtle tactile LED ring glow when pressed or queued — blends naturally into the real metal ring! */
 .hw-btn::after {
   content: "";
   position: absolute;
@@ -452,24 +552,20 @@ video::-webkit-media-controls-start-playback-button {
   mix-blend-mode: screen;
   transition: opacity 0.12s ease;
 }
-
 .hw-btn.pressed::after {
   opacity: 1;
   background: radial-gradient(circle, rgba(255, 210, 130, 0.48) 18%, rgba(255, 145, 50, 0.65) 58%, transparent 76%);
 }
-
 .hw-btn.lit::after {
   opacity: 1;
   background: radial-gradient(circle, rgba(255, 175, 85, 0.25) 28%, rgba(255, 128, 40, 0.85) 58%, transparent 76%);
   box-shadow: 0 0 12px rgba(255, 130, 42, 0.72);
 }
-
 .hw-btn.lit-up::after {
   opacity: 1;
   background: radial-gradient(circle, rgba(165, 238, 255, 0.26) 28%, rgba(115, 224, 255, 0.85) 58%, transparent 76%);
   box-shadow: 0 0 12px rgba(115, 224, 255, 0.75);
 }
-
 .hw-btn.lit-ritual::after {
   opacity: 1;
   background: radial-gradient(circle, rgba(165, 255, 208, 0.28) 28%, rgba(92, 245, 168, 0.88) 58%, transparent 76%);
@@ -589,7 +685,7 @@ video::-webkit-media-controls-start-playback-button {
 }
 
 /* ============================================================
-   RIGHT WALL — SCRATCHED MIRROR + REAL PHOTOGRAPHED RED LEVER HITBOX
+   RIGHT WALL — SCRATCHED MIRROR HORROR + RED METAL LEVER HITBOX
    ============================================================ */
 .mirror-glass {
   position: absolute;
@@ -602,19 +698,66 @@ video::-webkit-media-controls-start-playback-button {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.8s ease;
+  transition: opacity 0.85s ease;
 }
 .mirror-anomaly.visible {
+  opacity: 0.88;
+}
+.mirror-anomaly.intense {
   opacity: 1;
 }
+
 .mirror-shadow-figure {
   position: absolute;
-  left: 8%;
-  bottom: 0;
-  width: 78%;
+  left: 6%;
+  bottom: 2%;
+  width: 82%;
   height: 68%;
-  background: radial-gradient(ellipse at 50% 24%, rgba(2, 4, 5, 0.92) 0%, rgba(2, 4, 5, 0.86) 28%, transparent 66%);
-  filter: blur(7px);
+  filter: blur(5px);
+  animation: shadowSway 4.8s ease-in-out infinite;
+}
+.shadow-head {
+  position: absolute;
+  left: 26%;
+  top: 6%;
+  width: 46%;
+  height: 28%;
+  border-radius: 48% 48% 44% 44%;
+  background: radial-gradient(circle at 50% 45%, rgba(1, 2, 3, 0.96) 0%, rgba(2, 4, 5, 0.85) 68%, transparent 100%);
+}
+.shadow-eyes {
+  position: absolute;
+  left: 34%;
+  top: 18%;
+  width: 30%;
+  display: flex;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.mirror-anomaly.intense .shadow-eyes {
+  opacity: 0.72;
+}
+.shadow-eyes i {
+  display: block;
+  width: 4px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(215, 228, 224, 0.82);
+  box-shadow: 0 0 6px rgba(215, 235, 230, 0.8);
+}
+.shadow-shoulders {
+  position: absolute;
+  left: 4%;
+  top: 32%;
+  width: 92%;
+  height: 68%;
+  border-radius: 48% 48% 0 0;
+  background: radial-gradient(ellipse at 50% 20%, rgba(1, 2, 3, 0.95) 0%, rgba(2, 4, 5, 0.88) 58%, transparent 100%);
+}
+@keyframes shadowSway {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(3px, 4px, 0); }
 }
 
 .mirror-breath {
@@ -624,7 +767,7 @@ video::-webkit-media-controls-start-playback-button {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  background: radial-gradient(circle at 50% 48%, rgba(205, 218, 214, 0.14) 0%, transparent 62%);
+  background: radial-gradient(circle at 50% 48%, rgba(205, 218, 214, 0.16) 0%, transparent 62%);
   transition: opacity 1.1s ease;
 }
 .mirror-breath.visible {
@@ -634,12 +777,11 @@ video::-webkit-media-controls-start-playback-button {
   font-size: clamp(26px, 7.5vw, 38px);
   font-weight: 300;
   letter-spacing: 0.22em;
-  color: rgba(218, 232, 228, 0.56);
-  text-shadow: 0 0 12px rgba(0, 0, 0, 0.72);
+  color: rgba(218, 232, 228, 0.62);
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.78);
   filter: blur(0.6px);
 }
 
-/* 100% invisible hitbox directly over the photographed red metal emergency lever */
 .hw-lever-hitbox {
   position: absolute;
   z-index: 20;
@@ -655,16 +797,64 @@ video::-webkit-media-controls-start-playback-button {
 }
 
 /* ============================================================
-   ATMOSPHERIC OVERLAYS, ENDINGS & START SCREEN
+   MOOD GRADING & ATMOSPHERIC CABIN MUTATIONS
    ============================================================ */
+.stage[data-mood="dread"] .corridor-depth-fog {
+  opacity: 0.68;
+  background:
+    radial-gradient(ellipse at 50% 34%, rgba(180, 48, 36, 0.26) 0%, rgba(45, 10, 10, 0.14) 48%, transparent 76%);
+}
+.stage[data-mood="dread"] .vignette-layer {
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.84) 100%);
+}
+.stage[data-mood="panic"] .corridor-depth-fog {
+  opacity: 0.78;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(215, 32, 22, 0.34) 0%, rgba(55, 6, 6, 0.18) 52%, transparent 78%);
+}
+.stage[data-mood="panic"] .grain-layer {
+  opacity: 0.11;
+}
+.stage[data-mood="liminal"] .corridor-depth-fog,
+.stage[data-mood="dreamcore"] .corridor-depth-fog {
+  opacity: 0.72;
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(175, 228, 255, 0.28) 0%, rgba(110, 168, 200, 0.12) 48%, transparent 78%);
+}
+.stage[data-mood="calm"] .corridor-depth-fog {
+  opacity: 0.56;
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(255, 210, 148, 0.22) 0%, rgba(145, 105, 62, 0.08) 46%, transparent 76%);
+}
+
+/* ============================================================
+   FLUORESCENT FLICKER, BLACKOUTS, GRAIN, VIGNETTE, ENDINGS, TITLE
+   ============================================================ */
+.ceiling-flicker-light {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  opacity: 0.12;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 50% 4%, rgba(205, 238, 224, 0.52) 0%, rgba(145, 185, 172, 0.12) 38%, transparent 72%);
+  transition: opacity 0.05s linear;
+}
+.ceiling-flicker-light.flicker-dim {
+  opacity: 0.02;
+}
+.ceiling-flicker-light.flicker-spike {
+  opacity: 0.34;
+}
+
 .ceiling-outage {
   position: absolute;
   inset: 0;
   z-index: 30;
-  background: #010202;
+  background: radial-gradient(circle at 50% 16%, rgba(36, 4, 3, 0.62) 0%, rgba(1, 2, 2, 0.96) 42%, rgba(0, 0, 0, 0.98) 100%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.08s linear;
+  transition: opacity 0.07s linear;
 }
 .ceiling-outage.on {
   opacity: 0.94;
@@ -710,7 +900,7 @@ video::-webkit-media-controls-start-playback-button {
   inset: -10%;
   pointer-events: none;
   z-index: 32;
-  opacity: 0.055;
+  opacity: 0.065;
   background-image:
     repeating-radial-gradient(circle at 20% 30%, rgba(255,255,255,0.24) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
@@ -722,7 +912,8 @@ video::-webkit-media-controls-start-playback-button {
   inset: 0;
   pointer-events: none;
   z-index: 33;
-  background: radial-gradient(ellipse at center, transparent 54%, rgba(0, 0, 0, 0.66) 100%);
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.74) 100%);
+  transition: background 0.8s ease;
 }
 
 .dream-clip-layer {
@@ -774,53 +965,55 @@ video::-webkit-media-controls-start-playback-button {
 }
 
 .ending-overlay {
-  z-index: 43;
-  background: rgba(3, 5, 6, 0.84);
-  backdrop-filter: blur(4px);
+  z-index: 42;
+  background: rgba(2, 4, 5, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   cursor: pointer;
 }
 .ending-card {
+  width: min(84%, 340px);
+  padding: 26px 22px;
+  border-radius: 3px;
   text-align: center;
-  padding: 28px 24px;
-  border: 1px solid rgba(185, 205, 198, 0.24);
-  background: rgba(8, 12, 13, 0.9);
-  box-shadow: 0 18px 46px rgba(0,0,0,0.88);
-  max-width: 86%;
+  background: linear-gradient(180deg, rgba(14, 18, 18, 0.94), rgba(6, 8, 9, 0.97));
+  border: 1px solid rgba(165, 182, 176, 0.28);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88);
 }
 .ending-tag {
   font-size: 11px;
-  letter-spacing: 0.4em;
-  color: rgba(195, 212, 206, 0.65);
+  letter-spacing: 0.34em;
+  color: rgba(232, 152, 92, 0.85);
   margin-bottom: 10px;
 }
 .ending-title {
-  margin: 0 0 10px;
-  font-size: clamp(24px, 7vw, 32px);
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  color: #eef5f2;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: #edf4f1;
+  margin-bottom: 10px;
 }
 .ending-sub {
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  color: rgba(208, 222, 218, 0.82);
-  margin-bottom: 22px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: rgba(186, 200, 195, 0.76);
+  margin-bottom: 20px;
 }
 .ending-hint {
   font-size: 11px;
-  letter-spacing: 0.22em;
-  color: rgba(175, 195, 190, 0.56);
+  letter-spacing: 0.24em;
+  color: rgba(165, 182, 176, 0.56);
 }
 
 .title-screen {
   z-index: 50;
   cursor: pointer;
   overflow: hidden;
-  transition: opacity 0.8s ease, transform 0.8s ease;
+  transition: opacity 0.65s ease;
 }
+.title-screen.fade-out,
 .title-screen.entering {
   opacity: 0;
-  transform: scale(1.06);
   pointer-events: none;
 }
 .title-video {
@@ -829,24 +1022,23 @@ video::-webkit-media-controls-start-playback-button {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: contrast(1.06) brightness(0.76);
+  filter: contrast(1.12) brightness(0.72) saturate(0.78);
   pointer-events: none;
 }
 .title-scrim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 48%, rgba(4,6,7,0.22) 0%, rgba(2,3,4,0.78) 100%);
   pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.78) 100%);
 }
 .title-logo {
   position: relative;
   z-index: 2;
-  margin: 0;
-  font-size: clamp(46px, 14vw, 68px);
-  font-weight: 300;
-  letter-spacing: 0.42em;
-  padding-left: 0.42em;
-  color: #e4ece9;
-  text-shadow: 0 0 28px rgba(0, 0, 0, 0.92), 0 0 12px rgba(170, 210, 200, 0.25);
+  font-size: clamp(46px, 14vw, 66px);
+  font-weight: 200;
+  letter-spacing: 0.56em;
+  padding-left: 0.56em;
+  color: rgba(236, 242, 239, 0.92);
+  text-shadow: 0 0 28px rgba(0, 0, 0, 0.95), 0 0 42px rgba(175, 205, 195, 0.22);
   pointer-events: none;
 }
