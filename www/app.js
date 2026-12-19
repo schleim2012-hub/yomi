@@ -1,24 +1,24 @@
-/* YOMI v1.1 — Full Photorealistic Japanese Psycho-Horror Elevator Experience
- * All 8 real-phone upgrades implemented cleanly:
- * 1. Transparent human PNG cutouts stepping across threshold beside player (1.6s) then gliding behind
- * 2. Real 3.4-4.2s visible photorealistic elevator shaft descent behind closed door glass
- * 3. Oppressive silence + spatial SFX + occasional brief (4-6s) eerie Japanese psycho-music
- * 4. Real photorealistic jumpscares + hard cut to black + red emergency power outage + glass marks + cabin sag
- * 5. 100% photorealistic dark weathered brushed steel cabin surfaces & corners
- * 6. 100% instant 2D screen-space touch overlay (10/10 hit rate, never swallowed by swipe!)
- * 7. 60 FPS pre-rendered subway dream map (zero redraws during 3D drag, GPU-composited station dot)
- * 8. Zero 1ms play-icon flash on Android WebView (1x1 transparent poster + WebChromeClient + video-ready fade)
+/* YOMI v2.0 — Photorealistic Japanese Psychological Horror Endless Dream Elevator
+ * - 100% real 480p video floors (10 video floors total, 0 static photo floors) + HF Depth-Anything-V2-Small 2.5D parallax
+ * - Radial Japanese elevator floor spiderweb ("Spinnennetz") with 8 dream strands, 6 depth rings & secret upper ▲ breakout
+ * - 4 surreal shaft travel directions behind glass: Down (▼), Secret Up into Liminal Dreamcore (▲), Surreal Sideways (◀ / ▶)
+ * - 100% normal Japanese elevator panel (6 metal floor buttons + Door Close + right emergency lever)
+ * - Filmically masked doorway boarding (150ms neon dip + dark cabin lighting + shadow mask + subtle camera recoil)
+ * - Strict Dream Clip rarity (>= 7 floor cooldown, <= 8% random chance, or secret mirror/stillness triggers)
+ * - 6-phase cycle (A1..B3), 4 cabin skins, rotating sound banks, colored Dream Link flashes, zero timer leaks
  */
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "yomi_save_v11";
+  const STORAGE_KEY = "yomi_save_v20";
 
   const stage = document.getElementById("stage");
-  const sceneImg = document.getElementById("scene-img");
   const sceneVideo = document.getElementById("scene-video");
+  const sceneVideoPreload = document.getElementById("scene-video-preload");
+  const greySilhouette = document.getElementById("grey-silhouette");
   const corridorTint = document.getElementById("corridor-tint");
   const shaftScroll = document.getElementById("shaft-scroll");
+  const shaftScrollH = document.getElementById("shaft-scroll-h");
   const shaftVeil = document.getElementById("shaft-veil");
   const doorLeft = document.getElementById("door-left");
   const doorRight = document.getElementById("door-right");
@@ -26,16 +26,20 @@
   const glassMarks = document.getElementById("glass-marks");
   const boardingWrap = document.getElementById("boarding-cutout-wrap");
   const boardingCutout = document.getElementById("boarding-cutout");
+  const thresholdFlicker = document.getElementById("threshold-flicker");
   const passbyVeil = document.getElementById("passby-veil");
   const cabinPresence = document.getElementById("cabin-presence");
   const elevatorFrame = document.getElementById("elevator-frame");
+  const ledPanel = document.getElementById("led-panel");
   const ledArrow = document.getElementById("led-arrow");
   const ledFloor = document.getElementById("led-floor");
   const closeGlow = document.getElementById("panel-close-glow");
   const rescueLeds = Array.from(document.querySelectorAll(".rescue-led"));
+  const floorGlows = Array.from(document.querySelectorAll(".panel-floor-glow"));
   const mirrorAnomalyEl = document.getElementById("mirror-anomaly");
   const leverAlertEl = document.getElementById("lever-visual-alert");
   const emergencyRed = document.getElementById("emergency-red");
+  const linkFlash = document.getElementById("link-flash");
   const jumpscareLayer = document.getElementById("jumpscare-layer");
   const jumpscareImg = document.getElementById("jumpscare-img");
   const peripheralShadow = document.getElementById("peripheral-shadow");
@@ -54,36 +58,39 @@
   const mapCanvas = document.getElementById("map-canvas");
   const mapCurDot = document.getElementById("map-cur-dot");
 
-  // 2D Screen-Space Touch Overlay Buttons (100% reliable, never swallowed by CSS 3D or swipe!)
+  // 2D Screen-Space Touch Overlay Buttons (100% reliable, never swallowed by CSS 3D or swipe)
   const hit2dClose = document.getElementById("hit2d-close");
   const hit2dFloors = Array.from(document.querySelectorAll(".hit2d-floor"));
   const hit2dLever = document.getElementById("hit2d-lever");
   const hit2dMirror = document.getElementById("hit2d-mirror");
 
-  // Point 8: Reveal <video> ONLY after real first frame has decoded (0ms play-icon flash!)
-  function wireZeroFlashVideo(vid) {
+  // Reveal <video> ONLY after real first frame has decoded (0ms play-icon flash!)
+  function attachZeroFlashVideo(vid) {
     if (!vid) return;
-    const showReady = () => { if (vid.readyState >= 2) vid.classList.add("video-ready"); };
-    vid.addEventListener("loadeddata", showReady);
-    vid.addEventListener("playing", showReady);
-    if (vid.readyState >= 2) vid.classList.add("video-ready");
+    const reveal = () => vid.classList.add("video-ready");
+    vid.addEventListener("playing", reveal);
+    vid.addEventListener("loadeddata", () => { if (vid.readyState >= 2) reveal(); });
+    vid.addEventListener("timeupdate", () => { if (vid.currentTime > 0.01) reveal(); });
   }
-  wireZeroFlashVideo(titleVideo);
-  wireZeroFlashVideo(sceneVideo);
-  wireZeroFlashVideo(dreamClipVideo);
+  attachZeroFlashVideo(titleVideo);
+  attachZeroFlashVideo(sceneVideo);
+  attachZeroFlashVideo(dreamClipVideo);
 
-  const DREAM_CLIPS = [
-    "assets/video/dream_flash_1.mp4",
-    "assets/video/dream_flash_2.mp4",
+  // 6-phase cycle & 8 radial spiderweb dream strands
+  const PHASES = ["A1", "B1", "A2", "B2", "A3", "B3"];
+  const RING_LABELS = ["B1", "B3", "B7", "B13", "B24", "B44"];
+  const STRANDS = [
+    { id: "ma",      kanji: "静", color: "#7cc8c4", angleDeg: -90 }, // 12 o'clock (adjacent to ▲ breakout)
+    { id: "escape",  kanji: "逃", color: "#d8a86a", angleDeg: -45 },
+    { id: "mirror",  kanji: "鏡", color: "#c97a8e", angleDeg: 0   },
+    { id: "abyss",   kanji: "深", color: "#c84444", angleDeg: 45  },
+    { id: "warp",    kanji: "歪", color: "#9c72c8", angleDeg: 90  },
+    { id: "maze",    kanji: "迷", color: "#7e98b8", angleDeg: 135 },
+    { id: "shadow",  kanji: "影", color: "#889a94", angleDeg: 180 },
+    { id: "liminal", kanji: "光", color: "#9fe0ea", angleDeg: 225 },
   ];
 
-  const SKIN_ASSETS = {
-    normal: "assets/elevator_frame.png",
-    kanji: "assets/elevator_skin_kanji.png",
-    crimson: "assets/elevator_skin_crimson.png",
-    surreal: "assets/elevator_mut_surreal.png",
-  };
-
+  // 100% real 480p video floors (8 subterranean/horror/liminal + 2 secret upper Dreamcore Space)
   const ENCOUNTERS = [
     {
       id: "vid_chase_woman",
@@ -92,15 +99,14 @@
       depth: "assets/depth/vid_chase_woman.jpg",
       cutout: "assets/cutouts/cutout_woman.png",
       jumpscare: "assets/cutouts/jumpscare_monster.jpg",
+      strandPref: [1, 3],
       ambience: "silence",
       durationMs: 6800,
-      rescueAt: 0.36, // Woman steps across threshold beside you (1.6s), then pale pursuer charges!
-      passSide: -1,
-      closeMode: "jammed",
-      tapsRequired: 7,
-      threatStatic: 0.65,
-      deltaRescue: { surreal: 0.04, mood: 0.24, liminal: -0.05 },
-      deltaEarly: { surreal: 0.16, mood: -0.28, liminal: 0.08 },
+      rescueAt: 0.44,
+      dangerAt: 0.78,
+      passSide: 1,
+      closeMode: "normal",
+      threatStatic: 0.34,
     },
     {
       id: "vid_injured_man",
@@ -108,14 +114,41 @@
       video: "assets/video/vid_injured_man.mp4",
       depth: "assets/depth/vid_injured_man.jpg",
       cutout: "assets/cutouts/cutout_man.png",
+      strandPref: [1, 5],
       ambience: "silence",
-      durationMs: 6800,
-      rescueAt: 0.48,
+      durationMs: 7200,
+      rescueAt: 0.56,
+      passSide: -1,
+      closeMode: "normal",
+      threatStatic: 0.14,
+    },
+    {
+      id: "vid_slow_walker",
+      kind: "slow_walker",
+      video: "assets/video/vid_slow_walker.mp4",
+      depth: "assets/depth/vid_slow_walker.jpg",
+      cutout: "assets/cutouts/cutout_oldman.png",
+      strandPref: [0, 5],
+      ambience: "silence",
+      durationMs: 8800,
+      rescueAt: 0.70,
+      passSide: -1,
+      closeMode: "normal",
+      threatStatic: 0.10,
+    },
+    {
+      id: "vid_side_door_emerge",
+      kind: "side_door_step",
+      video: "assets/video/vid_side_door_emerge.mp4",
+      depth: "assets/depth/vid_side_door_emerge.jpg",
+      cutout: "assets/cutouts/cutout_guard.png",
+      strandPref: [6, 1],
+      ambience: "silence",
+      durationMs: 7200,
+      rescueAt: 0.55,
       passSide: 1,
       closeMode: "normal",
-      threatStatic: 0.15,
-      deltaRescue: { surreal: -0.06, mood: 0.28, liminal: -0.06 },
-      deltaEarly: { surreal: 0.15, mood: -0.26, liminal: 0.08 },
+      threatStatic: 0.18,
     },
     {
       id: "vid_impostor_smile",
@@ -123,14 +156,13 @@
       video: "assets/video/vid_impostor_smile.mp4",
       depth: "assets/depth/vid_impostor_smile.jpg",
       jumpscare: "assets/cutouts/jumpscare_impostor.jpg",
+      strandPref: [2, 4],
       ambience: "silence",
-      durationMs: 6200,
+      durationMs: 6600,
       closeMode: "delayed",
       whisperWindow: true,
       soothingContrastChance: 0.45,
-      threatStatic: 0.55,
-      deltaAllow: { surreal: 0.30, mood: -0.34, liminal: 0.12 },
-      deltaDeny: { surreal: 0.05, mood: 0.10, liminal: 0.03 },
+      threatStatic: 0.56,
     },
     {
       id: "vid_monster_sprint",
@@ -138,154 +170,68 @@
       video: "assets/video/vid_monster_sprint.mp4",
       depth: "assets/depth/vid_monster_sprint.jpg",
       jumpscare: "assets/cutouts/jumpscare_monster.jpg",
+      strandPref: [3, 4],
       ambience: "silence",
-      durationMs: 5800,
-      closeMode: "jammed",
-      tapsRequired: 8,
-      whisperWindow: true,
-      threatStatic: 0.85,
-      deltaDeny: { surreal: 0.18, mood: -0.10, liminal: 0.08 },
-    },
-    {
-      id: "mutant_sprinter",
-      kind: "mutant_sprinter",
-      video: "assets/video/vid_monster_sprint.mp4",
-      depth: "assets/depth/vid_monster_sprint.jpg",
-      jumpscare: "assets/cutouts/jumpscare_monster.jpg",
-      ambience: "silence",
-      durationMs: 6000,
-      mutateAt: 0.42,
+      durationMs: 6200,
       closeMode: "jammed",
       tapsRequired: 7,
-      threatStatic: 0.78,
-      deltaDeny: { surreal: 0.22, mood: -0.08, liminal: 0.12 },
+      mutateAt: 0.34,
+      whisperWindow: true,
+      threatStatic: 0.84,
     },
     {
       id: "vid_liminal_dream",
       kind: "liminal",
       video: "assets/video/vid_liminal_dream.mp4",
       depth: "assets/depth/vid_liminal_dream.jpg",
+      strandPref: [0, 4, 6],
       ambience: "liminal",
-      durationMs: 6600,
+      durationMs: 7200,
       closeMode: "normal",
-      tensionFakeoutChance: 0.50,
+      tensionFakeoutChance: 0.48,
       threatStatic: 0.0,
-      deltaAllow: { surreal: 0.20, mood: -0.04, liminal: 0.32 },
-      deltaDeny: { surreal: 0.06, mood: -0.04, liminal: 0.14 },
     },
     {
       id: "vid_calm_lantern",
       kind: "pleasant",
       video: "assets/video/vid_calm_lantern.mp4",
       depth: "assets/depth/vid_calm_lantern.jpg",
+      strandPref: [7, 0],
       ambience: "pleasant",
-      durationMs: 6800,
-      closeMode: "normal",
-      threatStatic: 0.0,
-      deltaAllow: { surreal: 0.06, mood: 0.36, liminal: 0.06 },
-      deltaDeny: { surreal: 0.06, mood: -0.10, liminal: 0.06 },
-    },
-    {
-      id: "oldman_slow",
-      kind: "slow_walker",
-      image: "assets/scene_oldman_slow.png",
-      depth: "assets/depth/scene_oldman_slow.jpg",
-      cutout: "assets/cutouts/cutout_oldman.png",
-      ambience: "silence",
-      durationMs: 9000,
-      rescueAt: 0.72,
-      passSide: -1,
-      closeMode: "normal",
-      threatStatic: 0.10,
-      deltaRescue: { surreal: -0.06, mood: 0.26, liminal: -0.04 },
-      deltaEarly: { surreal: 0.14, mood: -0.24, liminal: 0.08 },
-    },
-    {
-      id: "side_door_step",
-      kind: "side_door_step",
-      image: "assets/scene_worker_duo.png",
-      depth: "assets/depth/scene_worker_duo.jpg",
-      cutout: "assets/cutouts/cutout_man.png",
-      ambience: "silence",
-      durationMs: 7400,
-      rescueAt: 0.56,
-      passSide: 1,
-      closeMode: "normal",
-      threatStatic: 0.18,
-      deltaRescue: { surreal: -0.04, mood: 0.22, liminal: -0.04 },
-      deltaEarly: { surreal: 0.14, mood: -0.22, liminal: 0.08 },
-    },
-    {
-      id: "normal_sprinter",
-      kind: "normal_sprinter",
-      image: "assets/scene_guard.png",
-      depth: "assets/depth/scene_guard.jpg",
-      cutout: "assets/cutouts/cutout_guard.png",
-      ambience: "silence",
-      durationMs: 6400,
-      rescueAt: 0.52,
-      passSide: -1,
-      closeMode: "normal",
-      threatStatic: 0.20,
-      deltaRescue: { surreal: -0.06, mood: 0.24, liminal: -0.05 },
-      deltaEarly: { surreal: 0.14, mood: -0.24, liminal: 0.08 },
-    },
-    {
-      id: "wheelchair_empty",
-      kind: "liminal",
-      image: "assets/scene_wheelchair_empty.png",
-      depth: "assets/depth/scene_wheelchair_empty.jpg",
-      ambience: "liminal",
       durationMs: 7000,
       closeMode: "normal",
-      tensionFakeoutChance: 0.55,
       threatStatic: 0.0,
-      deltaAllow: { surreal: 0.18, mood: -0.06, liminal: 0.28 },
-      deltaDeny: { surreal: 0.06, mood: -0.04, liminal: 0.12 },
     },
+    // Secret Upper Liminal Dreamcore Space (ONLY reachable via ▲ 1F / ▲ 2F / ▲ ∞)
     {
-      id: "impostor_guard",
-      kind: "tricky",
-      image: "assets/scene_impostor_guard.png",
-      depth: "assets/depth/scene_impostor_guard.jpg",
-      jumpscare: "assets/cutouts/jumpscare_impostor.jpg",
-      ambience: "silence",
-      durationMs: 6800,
-      closeMode: "delayed",
-      whisperWindow: true,
-      soothingContrastChance: 0.45,
-      threatStatic: 0.60,
-      deltaAllow: { surreal: 0.28, mood: -0.32, liminal: 0.12 },
-      deltaDeny: { surreal: 0.06, mood: 0.08, liminal: 0.04 },
-    },
-    {
-      id: "white_ghost",
-      kind: "threat_flicker",
-      image: "assets/scene_white_ghost.png",
-      depth: "assets/depth/scene_white_ghost.jpg",
-      jumpscare: "assets/cutouts/jumpscare_monster.jpg",
-      ambience: "silence",
-      durationMs: 7800,
-      closeMode: "jammed",
-      tapsRequired: 9,
-      needsPowerReset: true,
-      whisperWindow: true,
-      threatStatic: 0.82,
-      deltaDeny: { surreal: 0.20, mood: -0.12, liminal: 0.12 },
-    },
-    {
-      id: "grey_figure",
-      kind: "memory_eraser",
-      image: "assets/scene_grey_figure.png",
-      depth: "assets/depth/scene_grey_figure.jpg",
-      ambience: "silence",
-      durationMs: 6800,
-      closeMode: "delayed",
-      rare: true,
+      id: "vid_dreamcore_pool",
+      kind: "dreamcore_upper",
+      upperOnly: true,
+      video: "assets/video/vid_dreamcore_pool.mp4",
+      depth: "assets/depth/vid_dreamcore_pool.jpg",
+      strandPref: [7, 0],
+      ambience: "dreamcore",
+      durationMs: 8200,
+      closeMode: "normal",
       threatStatic: 0.0,
-      deltaAllow: { surreal: 0.36, mood: -0.05, liminal: 0.35 },
-      deltaDeny: { surreal: 0.14, mood: -0.08, liminal: 0.12 },
     },
+    {
+      id: "vid_dreamcore_sky",
+      kind: "dreamcore_upper",
+      upperOnly: true,
+      video: "assets/video/vid_dreamcore_sky.mp4",
+      depth: "assets/depth/vid_dreamcore_sky.jpg",
+      strandPref: [0, 7],
+      ambience: "dreamcore",
+      durationMs: 8200,
+      closeMode: "normal",
+      threatStatic: 0.0,
+    },
+  ];
+
+  const DREAM_CLIPS = [
+    "assets/video/dream_flash_1.mp4",
+    "assets/video/dream_flash_2.mp4",
   ];
 
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -294,17 +240,31 @@
     return {
       run: 1,
       floor: 0,
+      totalFloors: 0,
+      phaseIdx: 0, // A1..B3
       displayFloor: "B1",
-      surreal: 0,
-      mood: 0.05,
-      liminal: 0.12,
+      // Spiderweb coordinates: ring 0..5 (B1..B44), strand 0..7, upperDepth 0 (subterranean) or 1..3 (▲ 1F, ▲ 2F, ▲ ∞)
+      ring: 0,
+      strand: 0,
+      upperDepth: 0,
+      upperUnlocked: false,
+      upperCharge: 0,
+      rescueStreak: 0,
       protection: 0,
       curse: 0,
       rescued: 0,
       lockedOut: 0,
       lastId: null,
       soundBank: 0,
-      visits: [],
+      lastDreamClipFloor: -99, // Hard >= 7 floor cooldown
+      // Pending steering from the 6 normal metal floor buttons (cleared each ride)
+      pendingRingBias: 0,
+      pendingStrandBias: 0,
+      selectedFloorBtn: -1,
+      // Spiderweb visited nodes & link edges (max 44 entries, gradually fading)
+      visits: [
+        { ring: 0, strand: 0, upperDepth: 0, label: "B1", dir: "down", outcome: "start", link: null }
+      ],
     };
   }
 
@@ -312,66 +272,91 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      return Object.assign(defaultState(), JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed);
     } catch (_) {
       return defaultState();
     }
   }
 
+  let state = loadState();
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
   }
-  window.saveGame = saveState;
 
-  let state = loadState();
+  // Runtime state & generation token to prevent stale setTimeout leaks!
   let phase = "title";
+  let turnGen = 0;
   let currentEncounter = null;
+  let nextQueuedEncounter = null;
   let encounterProgress = 0;
   let doorOpenAmount = 0;
   let doorTarget = 0;
   let tapsNeeded = 1;
   let tapsDone = 0;
-  let totalCloseTaps = 0; // QA metric for 10/10 button responsiveness
   let powerDown = false;
   let delayPending = false;
-  let lastFlickerStep = 0;
   let humanBoarded = false;
-  let cutoutStanding = false;
   let chaseSprintFired = false;
   let mutantFlipped = false;
-  let calmStreak = 0;
-  let floorJumpTimer = null;
-  let lastFrameTs = 0;
-  let mapDirty = true;
-  let lastOutcome = null;
+  let activeTravelDir = "down"; // "down" | "up" | "left" | "right"
+  let activeGreyEraser = false;
+  let playerTouchedThisFloor = false;
+  let stillnessTimerMs = 0;
+  let mirrorStareMs = 0;
 
-  // Visible elevator shaft descent physics (3.4-4.2s)
-  let shaftPosY = 0;
-  let shaftVelY = 0;
-  let descentElapsed = 0;
-  let descentTotalMs = 3600;
+  let floorJumpTimer = null;
+  let lastOutcome = "none";
   let glassMarksActive = false;
 
-  // Continuous 3D head-turning
+  // Visible shaft motion (all 4 directions!)
+  let shaftOffsetY = 0;
+  let shaftOffsetX = 0;
+  let shaftVel = 0;
+  let travelElapsed = 0;
+  let travelTotalMs = 3400;
+
+  // Boarding cutout animation
+  let cutoutActive = false;
+  let cutoutElapsed = 0;
+  let cutoutDuration = 1480;
+  let cutoutSide = 1;
+
+  // 3D Head-Turn Camera
   let yaw = 0;
   let yawTarget = 0;
   let yawVel = 0;
   let dragging = false;
   let dragLastX = 0;
   let dragLastTs = 0;
-  let mirrorStareMs = 0;
   let mirrorAnomalyActive = false;
   let mirrorTriggeredThisTurn = false;
-  let dreamClipPlaying = false;
-
-  let passZoomBoost = 0;
-  let passShiftX = 0;
+  let peripheralFired = false;
   let shaderBlackout = 0;
   let shaderMutate = 0;
+  let mapDirty = true;
 
-  function lookingAway() { return Math.abs(yaw) > 26; }
+  // Preloaded metal texture for left steel wall
+  const cabinMetalImg = new Image();
+  cabinMetalImg.src = "assets/cabin_metal.jpg";
+  cabinMetalImg.onload = () => { mapDirty = true; drawFloorMapIfDirty(); };
 
-  // Point 6: Keep 2D screen-space touch overlay synced with current head-turn angle!
+  function syncCabinGeometry() {
+    const w = stage.clientWidth || window.innerWidth || 412;
+    const h = stage.clientHeight || window.innerHeight || 915;
+    const wallW = Math.round(w * 1.18);
+    const wallH = Math.round(h * 1.12);
+    const wallR = Math.round(wallW / 2);
+    const camP = Math.round(wallR * 1.02);
+    stage.style.setProperty("--wall-w", wallW + "px");
+    stage.style.setProperty("--wall-h", wallH + "px");
+    stage.style.setProperty("--wall-r", wallR + "px");
+    stage.style.setProperty("--cam-p", camP + "px");
+    mapDirty = true;
+    drawFloorMapIfDirty();
+  }
+  window.addEventListener("resize", syncCabinGeometry);
+
   function syncTouchOverlay() {
     const inGame = phase !== "title" && phase !== "entering" && phase !== "blackout_end" && phase !== "jumpscare";
     const frontActive = inGame && Math.abs(yaw) < 25;
@@ -383,16 +368,34 @@
   }
 
   function updateRescueLeds() {
-    const litCount = Math.min(rescueLeds.length, state.rescued || 0);
+    const litCount = Math.min(rescueLeds.length, state.rescueStreak || 0);
     rescueLeds.forEach((led, idx) => led.classList.toggle("lit", idx < litCount));
   }
 
-  function triggerCabinJolt() {
-    stage.classList.remove("jolt");
+  function updateFloorButtonGlows() {
+    const isUp = state.upperUnlocked || state.upperDepth > 0;
+    floorGlows.forEach((el, idx) => {
+      const active = idx === state.selectedFloorBtn;
+      el.classList.toggle("lit", active && !isUp);
+      el.classList.toggle("lit-up", active && isUp);
+    });
+  }
+
+  function triggerLinkFlash(kind) {
+    if (!linkFlash) return;
+    linkFlash.className = "link-flash " + kind;
+    window.YomiAudio.playLinkPulse(kind);
+    setTimeout(() => { linkFlash.className = "link-flash"; }, 260);
+  }
+
+  function triggerCabinJolt(dir) {
+    stage.classList.remove("jolt", "jolt-left", "jolt-right");
     void stage.offsetWidth;
-    stage.classList.add("jolt");
-    if (navigator.vibrate) { try { navigator.vibrate([35, 30, 55]); } catch (_) {} }
-    setTimeout(() => stage.classList.remove("jolt"), 400);
+    if (dir === "left") stage.classList.add("jolt-left");
+    else if (dir === "right") stage.classList.add("jolt-right");
+    else stage.classList.add("jolt");
+    if (navigator.vibrate) { try { navigator.vibrate([32, 28, 48]); } catch (_) {} }
+    setTimeout(() => stage.classList.remove("jolt", "jolt-left", "jolt-right"), 440);
   }
 
   function triggerCabinSag() {
@@ -400,7 +403,7 @@
     void stage.offsetWidth;
     stage.classList.add("cabin-sag");
     window.YomiAudio.playCabinGroan();
-    if (navigator.vibrate) { try { navigator.vibrate([50, 40, 70]); } catch (_) {} }
+    if (navigator.vibrate) { try { navigator.vibrate([48, 35, 68]); } catch (_) {} }
     setTimeout(() => stage.classList.remove("cabin-sag"), 580);
   }
 
@@ -410,261 +413,350 @@
     void glassImpact.offsetWidth;
     glassImpact.classList.add(mode === "knock" ? "knock" : "hit");
     if (mode !== "knock") {
-      // Monster slam leaves lingering grimy handprint / glass crack / condensation on the window!
       glassMarksActive = true;
       glassMarks.classList.add("visible");
     }
     setTimeout(() => glassImpact.classList.remove("hit", "knock"), mode === "knock" ? 1350 : 620);
   }
 
-  // Point 1: Transparent human PNG cutout steps across threshold right beside you (1.6s), breathes, then glides behind you!
+  // Point 2: Filmically masked boarding (150ms neon doorway dip + subtle ego recoil + dark cabin silhouette glide)
   function triggerCutoutBoarding(enc) {
-    const side = (enc && enc.passSide) < 0 ? -1 : 1;
-    const cutoutUrl = (enc && enc.cutout) || "assets/cutouts/cutout_woman.png";
-    cutoutStanding = true;
+    const cutoutSrc = enc && enc.cutout ? enc.cutout : "assets/cutouts/cutout_man.png";
+    cutoutSide = enc && enc.passSide ? enc.passSide : 1;
+    cutoutElapsed = 0;
+    cutoutDuration = 1480;
+    cutoutActive = true;
 
-    boardingCutout.src = cutoutUrl;
-    boardingCutout.className = "boarding-cutout";
+    // 1) 150ms overhead neon dip in the doorway to seamlessly hide video -> silhouette handoff
+    if (thresholdFlicker) {
+      thresholdFlicker.classList.add("dip");
+      setTimeout(() => thresholdFlicker.classList.remove("dip"), 155);
+    }
+    window.YomiAudio.playFlickerSnap();
+
+    // 2) Subtle ego camera recoil away from passing human
+    stage.classList.remove("recoil-left", "recoil-right");
+    void stage.offsetWidth;
+    stage.classList.add(cutoutSide > 0 ? "recoil-right" : "recoil-left");
+    setTimeout(() => stage.classList.remove("recoil-left", "recoil-right"), 740);
+
+    // 3) Darkened cabin-matched silhouette gliding out of doorway shadow beside player
+    boardingCutout.src = cutoutSrc;
+    boardingWrap.style.opacity = "0";
     boardingWrap.classList.add("active");
-    void boardingCutout.offsetWidth;
-    boardingCutout.classList.add(side < 0 ? "standing-left" : "standing-right");
+    window.YomiAudio.playRescuePassBy(cutoutSide);
 
-    passZoomBoost = 0.08;
-    passShiftX = side * 0.03;
-    showPresencePass();
-    window.YomiAudio.playRescuePassBy(side);
-    if (navigator.vibrate) { try { navigator.vibrate(25); } catch (_) {} }
-
-    // Stand visibly beside player for 1.6 seconds, then glide smoothly behind you!
-    setTimeout(() => {
-      if (!cutoutStanding) return;
-      boardingCutout.classList.remove("standing-left", "standing-right");
-      boardingCutout.classList.add(side < 0 ? "exiting-left" : "exiting-right");
-      passZoomBoost = 0;
-      passShiftX = 0;
-      setTimeout(() => {
-        boardingWrap.classList.remove("active");
-        boardingCutout.className = "boarding-cutout";
-        cutoutStanding = false;
-      }, 600);
-    }, 1600);
+    if (passbyVeil) {
+      passbyVeil.classList.remove("pass-left", "pass-right");
+      void passbyVeil.offsetWidth;
+      passbyVeil.classList.add(cutoutSide > 0 ? "pass-right" : "pass-left");
+    }
+    if (cabinPresence) {
+      cabinPresence.classList.add("present");
+      setTimeout(() => cabinPresence.classList.remove("present"), 2400);
+    }
   }
 
   function clearCutoutImmediate() {
-    cutoutStanding = false;
+    cutoutActive = false;
     boardingWrap.classList.remove("active");
-    boardingCutout.className = "boarding-cutout";
-    passZoomBoost = 0;
-    passShiftX = 0;
+    boardingWrap.style.opacity = "0";
+    if (thresholdFlicker) thresholdFlicker.classList.remove("dip");
   }
 
-  // Exact eye-level ego framing matching Pete's screenshot
-  function syncCabinGeometry() {
-    const w = stage.clientWidth || window.innerWidth || 412;
-    const h = stage.clientHeight || window.innerHeight || 915;
-    const wallW = Math.round(w * 1.22);
-    const wallH = Math.round(h * 1.18);
-    const wallR = Math.round(wallW * 0.50);
-    const camP = Math.round(w * 0.64);
-    stage.style.setProperty("--wall-w", wallW + "px");
-    stage.style.setProperty("--wall-h", wallH + "px");
-    stage.style.setProperty("--wall-r", wallR + "px");
-    stage.style.setProperty("--cam-p", camP + "px");
-    mapDirty = true;
-    drawFloorMapIfDirty();
-  }
-
-  function computeSkin() {
-    const cycle = (state.run - 1 + Math.floor(state.floor / 4)) % 4;
-    if (state.liminal >= 0.62 || cycle === 3) return "surreal";
-    if (state.mood <= -0.30 || state.curse > 0 || cycle === 2) return "crimson";
-    if (state.surreal >= 0.25 || cycle === 1) return "kanji";
-    return "normal";
+  function updateCutoutAnimation(dtMs) {
+    if (!cutoutActive) return;
+    cutoutElapsed += dtMs;
+    const p = clamp(cutoutElapsed / cutoutDuration, 0, 1);
+    let tx, ty, sc, op;
+    if (p < 0.24) {
+      // Soft emergence out of doorway shadow during neon dip
+      const k = p / 0.24;
+      const e = 1 - Math.pow(1 - k, 3);
+      tx = cutoutSide * (16 * e);
+      ty = 5 - 3 * e;
+      sc = 0.86 + 0.14 * e;
+      op = e * 0.88;
+    } else if (p < 0.72) {
+      // Brief 0.7-1.0s peripheral presence right beside player (subtle breathing sway)
+      const k = (p - 0.24) / 0.48;
+      tx = cutoutSide * (16 + 11 * k);
+      ty = 2 + Math.sin(k * Math.PI * 2.2) * 1.1;
+      sc = 1.0 + 0.08 * k;
+      op = 0.88 - 0.10 * k;
+    } else {
+      // Soft shadow sweep behind player
+      const k = (p - 0.72) / 0.28;
+      const e = k * k;
+      tx = cutoutSide * (27 + 26 * e);
+      ty = 2 + 6 * e;
+      sc = 1.08 + 0.18 * e;
+      op = Math.max(0, 0.78 * (1 - e));
+    }
+    boardingWrap.style.opacity = op.toFixed(3);
+    boardingWrap.style.transform = `translate3d(${tx.toFixed(1)}%, ${ty.toFixed(1)}%, 0) scale(${sc.toFixed(3)})`;
+    if (p >= 1) clearCutoutImmediate();
   }
 
   function updateElevatorSkin() {
-    const skin = computeSkin();
-    stage.setAttribute("data-skin", skin);
-    const targetSrc = SKIN_ASSETS[skin] || SKIN_ASSETS.normal;
-    if (!elevatorFrame.src.endsWith(targetSrc)) {
-      elevatorFrame.src = targetSrc;
+    if (state.upperDepth > 0) {
+      stage.dataset.skin = "dreamcore";
+      elevatorFrame.src = "assets/elevator_frame.png";
+      return;
     }
-    const dNorm = clamp(state.floor / 14 + Math.max(0, state.surreal) * 0.3, 0, 1);
-    window.YomiAudio.setDepth(dNorm);
+    const phaseName = PHASES[state.phaseIdx % PHASES.length];
+    const skinIdx = (state.run - 1 + Math.floor(state.floor / 3)) % 4;
+    if (skinIdx === 1 || state.strand === 0 && phaseName.startsWith("B")) {
+      stage.dataset.skin = "kanji";
+      elevatorFrame.src = "assets/elevator_skin_kanji.png";
+    } else if (skinIdx === 2 || state.curse >= 2 || state.strand === 3) {
+      stage.dataset.skin = "crimson";
+      elevatorFrame.src = "assets/elevator_skin_crimson.png";
+    } else if (skinIdx === 3 || state.strand === 4) {
+      stage.dataset.skin = "surreal";
+      elevatorFrame.src = "assets/elevator_mut_surreal.png";
+    } else {
+      stage.dataset.skin = "normal";
+      elevatorFrame.src = "assets/elevator_frame.png";
+    }
+  }
+
+  // Point 3: Strict Dream Clip Rarity (>= 7 floor cooldown, <= 8% random chance, or secret triggers)
+  function canTriggerDreamClip() {
+    return (state.totalFloors - (state.lastDreamClipFloor || -99)) >= 7;
+  }
+
+  function triggerDreamClip(idx, reason) {
+    if (!canTriggerDreamClip()) return false;
+    state.lastDreamClipFloor = state.totalFloors;
+    saveState();
+
+    const clip = DREAM_CLIPS[(idx || 0) % DREAM_CLIPS.length];
+    dreamClipVideo.classList.remove("video-ready");
+    dreamClipVideo.src = clip;
+    dreamClipVideo.muted = true;
+    dreamClipVideo.currentTime = 0;
+    dreamClipLayer.classList.remove("hidden");
+    const p = dreamClipVideo.play();
+    if (p && p.catch) p.catch(() => {});
+    window.YomiAudio.playFlickerSnap();
+    triggerLinkFlash("rose");
+
+    setTimeout(() => {
+      try { dreamClipVideo.pause(); } catch (_) {}
+      dreamClipLayer.classList.add("hidden");
+    }, 2800);
+    return true;
+  }
+
+  function triggerFlashback() {
+    const imgs = ["assets/cutouts/jumpscare_impostor.jpg", "assets/cutouts/jumpscare_monster.jpg"];
+    flashbackImg.src = imgs[Math.floor(Math.random() * imgs.length)];
+    flashbackLayer.classList.remove("hidden");
+    window.YomiAudio.playFlickerSnap();
+    setTimeout(() => flashbackLayer.classList.add("hidden"), 230);
   }
 
   function updateCloseGlow() {
-    const locked = phase !== "encounter" || powerDown;
-    closeGlow.classList.toggle("locked", locked);
-    const urgent =
-      phase === "encounter" &&
-      currentEncounter &&
-      (currentEncounter.kind === "threat_flicker" ||
-        currentEncounter.kind === "monster_sprint" ||
-        currentEncounter.kind === "impostor_video" ||
-        (currentEncounter.kind === "mutant_sprinter" && mutantFlipped) ||
-        (currentEncounter.kind === "chase_rescue" && humanBoarded));
-    closeGlow.classList.toggle("urgent", Boolean(urgent));
+    const openAndActive = phase === "encounter";
+    closeGlow.classList.toggle("locked", !openAndActive);
+    closeGlow.classList.toggle("jammed", openAndActive && (powerDown || (currentEncounter && currentEncounter._effectiveMode === "jammed")));
+    closeGlow.classList.toggle("ready", openAndActive && !powerDown && (!currentEncounter || currentEncounter._effectiveMode !== "jammed"));
   }
 
-  function showPresencePass() {
-    cabinPresence.classList.add("pass");
-    setTimeout(() => cabinPresence.classList.remove("pass"), 900);
+  function applyDoorPositions() {
+    const shift = doorOpenAmount * 94;
+    doorLeft.style.transform = `translate3d(${-shift}%, 0, 0)`;
+    doorRight.style.transform = `translate3d(${shift}%, 0, 0)`;
+    window.YomiAudio.setDoorOpen(doorOpenAmount > 0.25);
   }
 
-  function computeNextDisplayFloor(prev) {
-    const m = /^B(d+)$/.exec(prev || "B1");
-    const cur = m ? parseInt(m[1], 10) : Math.max(1, state.floor);
-    const r = Math.random();
-    if (state.floor >= 4 && r < 0.14) return "B?";
-    if (state.floor >= 5 && r < 0.24) return "B44";
-    if (state.floor >= 3 && r < 0.34) return "B13";
-    if (cur > 2 && r < 0.44) return "B" + (cur - 1);
-    if (r < 0.72) return "B" + (cur + 2 + Math.floor(Math.random() * 4));
-    return "B" + (cur + 1);
+  // Compute next spiderweb transition (ring, strand, upperDepth, travel direction ▼ / ▲ / ◀ / ▶)
+  function computeSpiderwebStep() {
+    const prevRing = state.ring;
+    const prevStrand = state.strand;
+    const prevUpper = state.upperDepth;
+
+    // Check secret Way Up unlock: >= 3 consecutive rescues + upper floor buttons charged (>= 3)
+    const canUnlockUp = state.rescueStreak >= 3 && state.upperCharge >= 3;
+    if (canUnlockUp && !state.upperUnlocked) {
+      state.upperUnlocked = true;
+    }
+
+    let nextRing = prevRing;
+    let nextStrand = prevStrand;
+    let nextUpper = prevUpper;
+    let dir = "down";
+    let label = "B1";
+
+    if (state.upperDepth > 0) {
+      // Already in upper Liminal Dreamcore Space!
+      if (state.pendingRingBias > 0) {
+        // Player deliberately pushed downward buttons -> plunge back down to B1
+        nextUpper = 0;
+        nextRing = 0;
+        dir = "down";
+        label = "B1";
+      } else {
+        nextUpper = Math.min(3, prevUpper + 1);
+        dir = "up";
+        label = nextUpper === 1 ? "1F" : nextUpper === 2 ? "2F" : "∞";
+      }
+    } else if (state.upperUnlocked && (state.pendingRingBias < 0 || state.rescueStreak >= 3)) {
+      // Breakout UPWARD into Liminal Dreamcore Space!
+      nextUpper = 1;
+      nextRing = 0;
+      nextStrand = 0;
+      dir = "up";
+      label = "1F";
+      triggerLinkFlash("upper");
+    } else {
+      // Subterranean spiderweb movement: lateral strand shift OR vertical depth descent
+      const wantLateral = state.pendingStrandBias !== 0 || (state.floor >= 2 && Math.random() < 0.28);
+      if (wantLateral) {
+        const step = state.pendingStrandBias !== 0 ? state.pendingStrandBias : (Math.random() < 0.5 ? -1 : 1);
+        nextStrand = (prevStrand + step + STRANDS.length) % STRANDS.length;
+        nextRing = clamp(prevRing + (state.pendingRingBias > 0 ? 1 : 0), 0, RING_LABELS.length - 1);
+        dir = step < 0 ? "left" : "right";
+        label = Math.random() < 0.16 ? "?" : RING_LABELS[nextRing];
+      } else {
+        const ringDelta = state.pendingRingBias < 0 ? -1 : (state.pendingRingBias > 0 ? 1 : 1);
+        nextRing = clamp(prevRing + ringDelta, 0, RING_LABELS.length - 1);
+        if (nextRing === prevRing && prevRing === RING_LABELS.length - 1) {
+          // Deepest ring wraps surreally across to opposite strand!
+          nextStrand = (prevStrand + 3) % STRANDS.length;
+          nextRing = 1;
+          dir = "left";
+        } else {
+          dir = "down";
+        }
+        // Confusing random floor number jumps (e.g. B1 -> B5 -> B4 -> B13 -> B?)
+        const weirdPool = ["B2", "B4", "B5", "B8", "B11", "B13", "B19", "B24", "B33", "B44", "B?"];
+        label = Math.random() < 0.45
+          ? weirdPool[Math.min(weirdPool.length - 1, nextRing * 2 + Math.floor(Math.random() * 2))]
+          : RING_LABELS[nextRing];
+      }
+    }
+
+    // Consume pending button bias for this ride
+    state.pendingRingBias = 0;
+    state.pendingStrandBias = 0;
+    state.selectedFloorBtn = -1;
+    updateFloorButtonGlows();
+
+    return { nextRing, nextStrand, nextUpper, dir, label };
   }
 
-  function startFloorJumpSequence(finalLabel) {
-    if (floorJumpTimer) { clearInterval(floorJumpTimer); floorJumpTimer = null; }
-    const pool = ["B1", "B2", "B4", "B5", "B7", "B9", "B13", "B?", "B18", "B44", "B0"];
-    let ticks = 0;
+  function pickEncounterForNode(strand, upperDepth) {
+    if (upperDepth > 0) {
+      const uppers = ENCOUNTERS.filter((e) => e.upperOnly);
+      const choice = uppers.find((e) => e.id !== state.lastId) || uppers[0];
+      return Object.assign({}, choice);
+    }
+
+    const subPool = ENCOUNTERS.filter((e) => !e.upperOnly);
+    // First floor is always a clear, memorable human rescue video
+    if (state.totalFloors <= 1) {
+      return Object.assign({}, subPool.find((e) => e.id === "vid_chase_woman"));
+    }
+
+    // Prefer encounters matching the current spiderweb strand while avoiding immediate repeats
+    const strandMatches = subPool.filter((e) => e.id !== state.lastId && e.strandPref && e.strandPref.includes(strand));
+    const pool = strandMatches.length > 0 && Math.random() < 0.72
+      ? strandMatches
+      : subPool.filter((e) => e.id !== state.lastId);
+    const enc = Object.assign({}, pool[Math.floor(Math.random() * pool.length)]);
+
+    // On B-phases, vid_liminal_dream can rarely host the silent monochrome grey memory-eraser silhouette!
+    const phaseName = PHASES[state.phaseIdx % PHASES.length];
+    if (enc.id === "vid_liminal_dream" && phaseName.startsWith("B") && state.floor >= 3 && Math.random() < 0.38) {
+      enc._greyEraser = true;
+    }
+
+    // Power outage chance on deep abyss/monster floors
+    if (enc.id === "vid_monster_sprint" && state.ring >= 2 && Math.random() < 0.45) {
+      enc.needsPowerReset = true;
+    }
+
+    return enc;
+  }
+
+  function preloadEncounterVideo(enc) {
+    if (!enc || !enc.video || !sceneVideoPreload) return;
+    if (!sceneVideoPreload.src.endsWith(enc.video)) {
+      sceneVideoPreload.src = enc.video;
+      try { sceneVideoPreload.load(); } catch (_) {}
+    }
+  }
+
+  function startFloorJumpSequence(targetLabel, dir) {
+    if (floorJumpTimer) clearInterval(floorJumpTimer);
+    const arrowChar = dir === "up" ? "▲" : dir === "left" ? "◀" : dir === "right" ? "▶" : "▼";
+    ledPanel.classList.toggle("upward", dir === "up");
+    ledPanel.classList.toggle("lateral", dir === "left" || dir === "right");
+    ledArrow.textContent = arrowChar;
+
+    const subPool = ["B1", "B2", "B3", "B5", "B4", "B7", "B9", "B13", "B12", "B24", "B?"];
+    const upPool = ["B1", "G", "1F", "2F", "∞"];
+    const pool = dir === "up" ? upPool : subPool;
+    let step = 0;
     floorJumpTimer = setInterval(() => {
       if (phase !== "descending") {
         clearInterval(floorJumpTimer);
         floorJumpTimer = null;
         return;
       }
-      ticks++;
-      if (ticks % 5 === 0 && Math.random() < 0.30) {
-        ledArrow.textContent = "▲";
+      step += 1;
+      if (step >= 5) {
+        ledFloor.textContent = targetLabel;
+      } else {
         ledFloor.textContent = pool[Math.floor(Math.random() * pool.length)];
-      } else {
-        ledArrow.textContent = "▼";
-        ledFloor.textContent = ticks > 11 ? finalLabel : pool[Math.floor(Math.random() * pool.length)];
       }
-    }, 260);
-  }
-
-  function triggerFlashback() {
-    if (!state.visits || state.visits.length < 2) return;
-    const past = state.visits[Math.floor(Math.random() * state.visits.length)];
-    const enc = ENCOUNTERS.find((e) => e.id === past.id && e.image);
-    if (!enc) return;
-    flashbackImg.src = enc.image;
-    flashbackLayer.classList.remove("hidden");
-    window.YomiAudio.playFlickerSnap();
-    setTimeout(() => flashbackLayer.classList.add("hidden"), 460);
-  }
-
-  function triggerDreamClip(idx) {
-    if (dreamClipPlaying) return;
-    dreamClipPlaying = true;
-    const chosen = DREAM_CLIPS[(idx != null ? idx : Math.floor(Math.random() * DREAM_CLIPS.length)) % DREAM_CLIPS.length];
-    dreamClipVideo.classList.remove("video-ready");
-    dreamClipVideo.src = chosen;
-    dreamClipVideo.currentTime = 0;
-    dreamClipLayer.classList.remove("hidden");
-    window.YomiAudio.deadSilence(4200);
-    const done = () => {
-      dreamClipLayer.classList.add("hidden");
-      try { dreamClipVideo.pause(); } catch (_) {}
-      dreamClipPlaying = false;
-    };
-    dreamClipVideo.onended = done;
-    dreamClipVideo.onerror = done;
-    const p = dreamClipVideo.play();
-    if (p && p.catch) p.catch(done);
-    setTimeout(() => { if (dreamClipPlaying) done(); }, 5400);
-  }
-
-  function pickEncounter() {
-    const f = state.floor;
-    const nightmareDrift = clamp(-state.mood + state.surreal * 0.4 + (state.run - 1) * 0.15, 0, 1.4);
-
-    if (f === 1 && state.run === 1) return ENCOUNTERS.find((e) => e.id === "vid_chase_woman");
-    if (f === 2 && state.run === 1) return ENCOUNTERS.find((e) => e.id === "vid_liminal_dream");
-    if (f === 3 && state.run === 1) return ENCOUNTERS.find((e) => e.id === "vid_injured_man");
-
-    if (f >= 4 && Math.random() < (0.09 + state.liminal * 0.08)) {
-      return ENCOUNTERS.find((e) => e.id === "grey_figure");
-    }
-
-    const beat = f % 3;
-    let pool = [];
-    if (beat === 0) {
-      pool = ENCOUNTERS.filter((e) =>
-        e.id === "vid_liminal_dream" || e.id === "vid_calm_lantern" || e.id === "wheelchair_empty" || e.id === "oldman_slow"
-      );
-    } else if (beat === 1) {
-      const mutateChance = clamp(0.18 + nightmareDrift * 0.34, 0.18, 0.65);
-      if (Math.random() < mutateChance) {
-        pool = ENCOUNTERS.filter((e) => e.id === "mutant_sprinter" || e.id === "vid_chase_woman");
-      } else {
-        pool = ENCOUNTERS.filter((e) =>
-          e.id === "vid_chase_woman" || e.id === "vid_injured_man" || e.id === "side_door_step" || e.id === "normal_sprinter"
-        );
-      }
-    } else {
-      pool = ENCOUNTERS.filter((e) =>
-        e.id === "vid_impostor_smile" || e.id === "vid_monster_sprint" || e.id === "mutant_sprinter" || e.id === "impostor_guard" || e.id === "white_ghost"
-      );
-    }
-
-    const filtered = pool.filter((e) => e.id !== state.lastId);
-    const list = filtered.length ? filtered : pool;
-    return list[Math.floor(Math.random() * list.length)] || ENCOUNTERS[0];
+    }, 520);
   }
 
   function applySceneMedia(enc) {
-    shaderBlackout = 0;
-    shaderMutate = 0;
+    sceneVideo.classList.remove("hidden");
+    if (!sceneVideo.src.endsWith(enc.video)) {
+      sceneVideo.classList.remove("video-ready");
+      sceneVideo.src = enc.video;
+    }
+    sceneVideo.loop = enc.kind === "liminal" || enc.kind === "pleasant" || enc.kind === "dreamcore_upper";
+    sceneVideo.muted = true;
+    try { sceneVideo.currentTime = 0; } catch (_) {}
+    const p = sceneVideo.play();
+    if (p && p.catch) p.catch(() => {});
 
-    if (enc.video) {
-      sceneImg.classList.add("hidden");
-      sceneVideo.classList.remove("hidden");
-      if (!sceneVideo.src.endsWith(enc.video)) {
-        sceneVideo.classList.remove("video-ready");
-        sceneVideo.src = enc.video;
-      }
-      sceneVideo.loop = enc.kind === "liminal" || enc.kind === "pleasant";
-      sceneVideo.muted = true;
-      try { sceneVideo.currentTime = 0; } catch (_) {}
-      const p = sceneVideo.play();
-      if (p && p.catch) p.catch(() => {});
-      if (window.YomiDepth) {
-        window.YomiDepth.setSource(sceneVideo);
-        window.YomiDepth.setDepth(enc.depth || "");
-      }
-    } else {
-      try { sceneVideo.pause(); } catch (_) {}
-      sceneVideo.classList.add("hidden");
-      sceneImg.classList.remove("hidden");
-      sceneImg.src = enc.image;
-      if (window.YomiDepth) {
-        window.YomiDepth.setSource(sceneImg);
-        window.YomiDepth.setDepth(enc.depth || "");
-      }
+    if (window.YomiDepth) {
+      window.YomiDepth.setSource(sceneVideo);
+      window.YomiDepth.setDepth(enc.depth || "");
     }
 
-    if (enc.kind === "pleasant") {
-      corridorTint.style.background = "rgba(255, 196, 120, 0.12)";
-      corridorTint.style.opacity = "0.55";
-    } else if (enc.kind === "liminal") {
-      corridorTint.style.background = "rgba(95, 165, 155, 0.15)";
+    activeGreyEraser = Boolean(enc._greyEraser);
+    if (greySilhouette) {
+      greySilhouette.classList.toggle("visible", activeGreyEraser);
+    }
+
+    if (enc.kind === "dreamcore_upper") {
+      corridorTint.style.background = "rgba(175, 238, 255, 0.14)";
+      corridorTint.style.opacity = "0.50";
+    } else if (enc.kind === "pleasant") {
+      corridorTint.style.background = "rgba(255, 196, 120, 0.10)";
       corridorTint.style.opacity = "0.45";
-    } else if (enc.kind === "memory_eraser") {
-      corridorTint.style.background = "rgba(150, 160, 162, 0.22)";
-      corridorTint.style.opacity = "0.55";
+    } else if (enc.kind === "liminal") {
+      corridorTint.style.background = activeGreyEraser ? "rgba(160, 170, 172, 0.20)" : "rgba(95, 165, 155, 0.14)";
+      corridorTint.style.opacity = "0.45";
     } else if (state.curse > 0) {
-      corridorTint.style.background = "rgba(80, 18, 18, 0.25)";
+      corridorTint.style.background = "rgba(85, 16, 16, 0.24)";
       corridorTint.style.opacity = "0.55";
     } else {
       corridorTint.style.opacity = "0";
     }
   }
 
-  // Point 2: Real 3.4-4.2s visible shaft descent behind the two vertical glass door windows!
-  function beginDescent() {
+  // Real 3.2-4.0s visible shaft travel in all 4 directions (▼ / ▲ / ◀ / ▶)!
+  function beginTravel() {
+    const gen = ++turnGen;
     phase = "descending";
     doorTarget = 0;
     powerDown = false;
@@ -672,121 +764,156 @@
     humanBoarded = false;
     chaseSprintFired = false;
     mutantFlipped = false;
+    playerTouchedThisFloor = false;
+    stillnessTimerMs = 0;
     shaderBlackout = 0;
     shaderMutate = 0;
     clearCutoutImmediate();
+    if (greySilhouette) greySilhouette.classList.remove("visible");
 
     leverAlertEl.classList.remove("alert");
     emergencyRed.classList.remove("active");
-    // Show scrolling photorealistic elevator shaft behind the closed door glass!
-    shaftScroll.classList.add("active");
+
+    state.floor += 1;
+    state.totalFloors += 1;
+    state.phaseIdx = (state.phaseIdx + 1) % PHASES.length;
+
+    const step = computeSpiderwebStep();
+    state.ring = step.nextRing;
+    state.strand = step.nextStrand;
+    state.upperDepth = step.nextUpper;
+    state.displayFloor = step.label;
+    activeTravelDir = step.dir;
+
+    const nextEnc = pickEncounterForNode(state.strand, state.upperDepth);
+    state.lastId = nextEnc.id;
+    currentEncounter = nextEnc;
+    preloadEncounterVideo(currentEncounter);
+
+    // Activate vertical (▼ / ▲) OR surreal horizontal (◀ / ▶) concrete shaft scroll behind the door windows!
+    const isLateral = activeTravelDir === "left" || activeTravelDir === "right";
+    shaftScroll.classList.toggle("active", !isLateral);
+    shaftScrollH.classList.toggle("active", isLateral);
     shaftVeil.classList.remove("active");
-    descentElapsed = 0;
-    descentTotalMs = 3400 + Math.random() * 800;
-    shaftVelY = 0;
+    travelElapsed = 0;
+    travelTotalMs = activeTravelDir === "up" ? 3600 : isLateral ? 3100 : (3300 + Math.random() * 650);
+    shaftVel = 0;
+
+    if (isLateral) {
+      triggerCabinJolt(activeTravelDir);
+      window.YomiAudio.playLateralRail(activeTravelDir);
+      triggerLinkFlash("lateral");
+    } else if (activeTravelDir === "up") {
+      window.YomiAudio.playDreamcoreChime();
+    }
 
     updateCloseGlow();
     updateRescueLeds();
     syncTouchOverlay();
 
-    const nextBank = (state.run + Math.floor(state.floor / 3)) % 3;
+    const nextBank = (state.run + Math.floor(state.totalFloors / 3)) % 3;
     state.soundBank = nextBank;
     window.YomiAudio.setSoundBank(nextBank);
     window.YomiAudio.setThreatStatic(0);
     window.YomiAudio.setMotor(true);
     window.YomiAudio.setHeartbeat(0);
 
-    state.floor += 1;
-    const nextEnc = pickEncounter();
-    state.lastId = nextEnc.id;
-    currentEncounter = Object.assign({}, nextEnc);
-
-    if (currentEncounter.kind === "slow_walker") {
-      const dreadFactor = clamp(-state.mood + (state.run - 1) * 0.15, 0, 1);
-      currentEncounter.durationMs = Math.round(9000 + dreadFactor * 2600);
-    }
-
-    const nextLabel = computeNextDisplayFloor(state.displayFloor);
-    state.displayFloor = nextLabel;
-    startFloorJumpSequence(nextLabel);
+    startFloorJumpSequence(state.displayFloor, activeTravelDir);
     updateElevatorSkin();
     mapDirty = true;
     drawFloorMapIfDirty();
     saveState();
 
-    // Occasional sudden cabin sag with metallic cable groan during descent!
-    if (state.floor >= 2 && Math.random() < 0.34) {
-      setTimeout(() => { if (phase === "descending") triggerCabinSag(); }, 1350);
+    // Occasional sudden cabin sag during downward descent
+    if (activeTravelDir === "down" && state.floor >= 2 && Math.random() < 0.30) {
+      setTimeout(() => { if (turnGen === gen && phase === "descending") triggerCabinSag(); }, 1300);
     }
 
-    // Point 3: Quiet eerie Japanese psycho-music fades in ONLY occasionally (every 3rd-4th floor) for ~4.5s!
-    if (state.floor % 3 === 0) {
-      setTimeout(() => { if (phase === "descending" || phase === "encounter") window.YomiAudio.playBriefPsychoMusic(4600); }, 1100);
+    // Occasional brief quiet Japanese psycho-music (never overwhelming)
+    if (state.totalFloors % 4 === 0 && activeTravelDir !== "up") {
+      setTimeout(() => {
+        if (turnGen === gen && (phase === "descending" || phase === "encounter")) {
+          window.YomiAudio.playBriefPsychoMusic(4400);
+        }
+      }, 1050);
     }
 
-    if (state.run >= 2 && Math.random() < 0.22) {
-      setTimeout(() => { if (phase === "descending") triggerFlashback(); }, 1650);
+    // Rare random dream clip (max 8%, ONLY on deep/dynamic phases AND hard >= 7 floor cooldown!)
+    if (
+      activeTravelDir !== "up" &&
+      (state.ring >= 2 || state.strand === 4) &&
+      canTriggerDreamClip() &&
+      Math.random() < 0.08
+    ) {
+      setTimeout(() => {
+        if (turnGen === gen && phase === "descending") {
+          triggerDreamClip(Math.floor(Math.random() * DREAM_CLIPS.length), "rare_random");
+        }
+      }, 1200);
+    } else if (state.run >= 2 && activeTravelDir !== "up" && Math.random() < 0.16) {
+      setTimeout(() => { if (turnGen === gen && phase === "descending") triggerFlashback(); }, 1550);
     }
 
     setTimeout(() => {
-      if (phase !== "descending") return;
-      arriveAtFloor();
-    }, descentTotalMs);
+      if (turnGen !== gen || phase !== "descending") return;
+      arriveAtFloor(gen);
+    }, travelTotalMs);
   }
 
-  function arriveAtFloor() {
+  function arriveAtFloor(gen) {
     if (floorJumpTimer) { clearInterval(floorJumpTimer); floorJumpTimer = null; }
-    ledArrow.textContent = "▼";
+    const arrowChar = activeTravelDir === "up" ? "▲" : activeTravelDir === "left" ? "◀" : activeTravelDir === "right" ? "▶" : "▼";
+    ledArrow.textContent = arrowChar;
     ledFloor.textContent = state.displayFloor;
     window.YomiAudio.setMotor(false);
-    window.YomiAudio.playThud(); // Real mechanical braking stop!
-    triggerCabinJolt();
+    window.YomiAudio.playThud();
+    triggerCabinJolt(activeTravelDir === "left" || activeTravelDir === "right" ? activeTravelDir : null);
 
-    // Load next corridor video/image ONLY right when the lift stops!
     applySceneMedia(currentEncounter);
     shaftScroll.classList.remove("active");
+    shaftScrollH.classList.remove("active");
     if (glassMarksActive && Math.random() < 0.55) {
       glassMarksActive = false;
       glassMarks.classList.remove("visible");
     }
 
-    if (currentEncounter.kind !== "memory_eraser") {
-      const unsettling = state.floor >= 3 || state.surreal > 0.2 || state.mood < -0.15;
+    if (activeTravelDir === "up") {
+      window.YomiAudio.playDreamcoreChime();
+    } else if (!activeGreyEraser) {
+      const unsettling = state.floor >= 3 || state.ring >= 2 || state.curse > 0;
       window.YomiAudio.playBing(unsettling);
     }
     if (currentEncounter.whisperWindow) {
-      setTimeout(() => window.YomiAudio.playWhisperGlass(), 240);
+      setTimeout(() => { if (turnGen === gen) window.YomiAudio.playWhisperGlass(); }, 240);
     }
 
     setTimeout(() => {
-      if (phase !== "descending") return;
-      openEncounter();
-    }, 580);
+      if (turnGen !== gen || phase !== "descending") return;
+      openEncounter(gen);
+    }, 540);
   }
 
-  function openEncounter() {
+  function openEncounter(gen) {
     phase = "opening";
     encounterProgress = 0;
     humanBoarded = false;
     chaseSprintFired = false;
     mutantFlipped = false;
     tapsDone = 0;
-    lastFlickerStep = 0;
     shaderBlackout = 0;
     shaderMutate = 0;
 
     let mode = currentEncounter.closeMode || "normal";
-    const jamRelief = Math.min(3, (state.rescued || 0) * 1);
-    if (state.curse > 0 && mode === "normal" && Math.random() < 0.40) mode = "delayed";
+    const jamRelief = Math.min(3, state.rescueStreak || 0);
+    if (state.curse > 0 && mode === "normal" && Math.random() < 0.35) mode = "delayed";
     currentEncounter._effectiveMode = mode;
-    tapsNeeded = mode === "jammed" ? Math.max(4, (currentEncounter.tapsRequired || 8) - jamRelief) : 1;
+    tapsNeeded = mode === "jammed" ? Math.max(4, (currentEncounter.tapsRequired || 7) - jamRelief) : 1;
 
-    // Point 4: Power outage with pulsing red emergency light!
     powerDown = Boolean(currentEncounter.needsPowerReset);
     if (powerDown) {
       leverAlertEl.classList.add("alert");
       emergencyRed.classList.add("active");
-      flickerLayer.style.opacity = "0.45";
+      flickerLayer.style.opacity = "0.42";
       window.YomiAudio.playFlickerSnap();
     } else {
       leverAlertEl.classList.remove("alert");
@@ -794,24 +921,20 @@
       flickerLayer.style.opacity = "0";
     }
 
-    if (currentEncounter.video) {
-      try {
-        sceneVideo.currentTime = 0;
-        const p = sceneVideo.play();
-        if (p && p.catch) p.catch(() => {});
-      } catch (_) {}
-    }
+    try {
+      sceneVideo.currentTime = 0;
+      const p = sceneVideo.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
 
     updateElevatorSkin();
     window.YomiAudio.setAmbience(currentEncounter.ambience || "silence");
     window.YomiAudio.setThreatStatic(currentEncounter.threatStatic || 0);
-    if (currentEncounter.kind !== "memory_eraser") {
-      window.YomiAudio.playDoorSlide(false);
-    }
+    if (!activeGreyEraser) window.YomiAudio.playDoorSlide(false);
     doorTarget = 1;
 
     setTimeout(() => {
-      if (phase !== "opening") return;
+      if (turnGen !== gen || phase !== "opening") return;
       phase = "encounter";
       updateCloseGlow();
       syncTouchOverlay();
@@ -822,56 +945,52 @@
         window.YomiAudio.playTensionFakeout();
       } else if (currentEncounter.kind === "monster_sprint") {
         window.YomiAudio.setThreatStatic(0);
-        window.YomiAudio.deadSilence(1050);
+        window.YomiAudio.deadSilence(1000);
         setTimeout(() => {
-          if (phase === "encounter") {
+          if (turnGen === gen && phase === "encounter") {
             window.YomiAudio.playSprintSteps(1.18, 0);
             window.YomiAudio.setHeartbeat(128);
           }
-        }, 1100);
-      } else if (currentEncounter.kind === "chase_rescue" || currentEncounter.kind === "normal_sprinter" || currentEncounter.kind === "mutant_sprinter") {
-        window.YomiAudio.playSprintSteps(0.88, 0);
-        window.YomiAudio.setHeartbeat(98);
-      } else if (currentEncounter.kind === "threat_flicker") {
-        window.YomiAudio.setHeartbeat(92);
-      } else if (currentEncounter.kind === "memory_eraser") {
-        window.YomiAudio.deadSilence(4500);
+        }, 1050);
+      } else if (currentEncounter.kind === "chase_rescue" || currentEncounter.kind === "side_door_step") {
+        window.YomiAudio.playSprintSteps(0.86, 0);
+        window.YomiAudio.setHeartbeat(96);
+      } else if (activeGreyEraser) {
+        window.YomiAudio.deadSilence(4200);
       }
-    }, 520);
+    }, 500);
   }
 
-  function applyDelta(d) {
-    if (!d) return;
-    state.surreal = clamp(state.surreal + (d.surreal || 0), -1, 1);
-    state.mood = clamp(state.mood + (d.mood || 0), -1, 1);
-    state.liminal = clamp(state.liminal + (d.liminal || 0), 0, 1);
-  }
-
-  function recordVisit(enc, outcome) {
+  function recordVisit(outcome) {
     if (!Array.isArray(state.visits)) state.visits = [];
+    const prev = state.visits[state.visits.length - 1];
+    const isCrossLink = prev && prev.strand !== state.strand && state.upperDepth === 0;
     state.visits.push({
-      run: state.run,
-      floor: state.floor,
-      id: enc ? enc.id : "unknown",
-      kind: enc ? enc.kind : "unknown",
+      ring: state.ring,
+      strand: state.strand,
+      upperDepth: state.upperDepth,
+      label: state.displayFloor,
+      dir: activeTravelDir,
       outcome,
+      link: isCrossLink ? "lateral" : state.upperDepth > 0 ? "upper" : null,
     });
-    if (state.visits.length > 36) state.visits = state.visits.slice(-36);
+    if (state.visits.length > 44) state.visits = state.visits.slice(-44);
     mapDirty = true;
+    drawFloorMapIfDirty();
   }
 
   function triggerGreyMemoryFlash() {
     whiteFlash.classList.add("bang");
-    if (Array.isArray(state.visits) && state.visits.length > 2) {
-      state.visits = state.visits.slice(-2);
+    if (Array.isArray(state.visits) && state.visits.length > 3) {
+      state.visits = state.visits.slice(-3);
     }
     mapDirty = true;
     saveState();
     drawFloorMapIfDirty();
     setTimeout(() => {
       whiteFlash.classList.remove("bang");
-      triggerDreamClip(1);
-    }, 520);
+      triggerDreamClip(1, "grey_eraser");
+    }, 480);
   }
 
   function isHumanRescueKind(kind) {
@@ -879,13 +998,13 @@
       kind === "chase_rescue" ||
       kind === "rescue_human" ||
       kind === "slow_walker" ||
-      kind === "side_door_step" ||
-      kind === "normal_sprinter"
+      kind === "side_door_step"
     );
   }
 
   function closeDoorsAndResolve(closedByPlayer) {
     if (phase !== "encounter") return;
+    const gen = turnGen;
     phase = "closing";
     doorTarget = 0;
     delayPending = false;
@@ -898,92 +1017,84 @@
     const enc = currentEncounter;
     let outcome = "closed";
 
-    if (enc.kind === "chase_rescue") {
-      calmStreak = 0;
+    if (enc.kind === "dreamcore_upper") {
       if (closedByPlayer) {
-        if (humanBoarded) {
-          outcome = "rescued";
-          applyDelta(enc.deltaRescue);
-          setTimeout(() => {
-            window.YomiAudio.playGlassSlam();
-            triggerCabinJolt();
-            triggerGlassImpact("hit");
-          }, 340);
-        } else {
-          outcome = "locked_out";
-          state.lockedOut = (state.lockedOut || 0) + 1;
-          state.curse = Math.min(3, state.curse + 1);
-          applyDelta(enc.deltaEarly);
-          setTimeout(() => {
-            window.YomiAudio.playLockedOutKnock();
-            triggerGlassImpact("knock");
-          }, 320);
-        }
+        // Hurriedly slamming doors in serene Dreamcore breaks the spell -> plunge back down!
+        outcome = "dream_broken";
+        state.upperDepth = 0;
+        state.upperUnlocked = false;
+        state.rescueStreak = 0;
+        state.upperCharge = 0;
+        triggerLinkFlash("crimson");
+      } else {
+        outcome = "dreamcore_calm";
       }
     } else if (isHumanRescueKind(enc.kind)) {
       if (closedByPlayer && !humanBoarded) {
-        calmStreak = 0;
         outcome = "locked_out";
         state.lockedOut = (state.lockedOut || 0) + 1;
+        state.rescueStreak = 0;
+        state.upperCharge = Math.max(0, state.upperCharge - 2);
         state.curse = Math.min(3, state.curse + 1);
-        applyDelta(enc.deltaEarly);
+        triggerLinkFlash("crimson");
         setTimeout(() => {
-          window.YomiAudio.playLockedOutKnock();
-          triggerGlassImpact("knock");
+          if (turnGen === gen) {
+            window.YomiAudio.playLockedOutKnock();
+            triggerGlassImpact("knock");
+          }
         }, 320);
       } else {
         outcome = "rescued";
-        applyDelta(enc.deltaRescue);
+        state.rescueStreak = Math.min(6, (state.rescueStreak || 0) + 1);
+        state.rescued = (state.rescued || 0) + 1;
+        state.protection = Math.min(2, (state.protection || 0) + 1);
+        state.curse = Math.max(0, state.curse - 1);
+        if (enc.kind === "chase_rescue" && closedByPlayer) {
+          setTimeout(() => {
+            if (turnGen === gen) {
+              window.YomiAudio.playGlassSlam();
+              triggerCabinJolt();
+              triggerGlassImpact("hit");
+            }
+          }, 340);
+        }
       }
     } else if (closedByPlayer) {
-      calmStreak = 0;
       outcome = "denied";
-      applyDelta(enc.deltaDeny);
-      if (
-        enc.kind === "threat_flicker" ||
-        enc.kind === "monster_sprint" ||
-        enc.kind === "mutant_sprinter" ||
-        enc.kind === "impostor_video"
-      ) {
+      if (enc.kind === "monster_sprint" || enc.kind === "impostor_video") {
         setTimeout(() => {
-          window.YomiAudio.playGlassSlam();
-          triggerCabinJolt();
-          triggerGlassImpact("hit");
+          if (turnGen === gen) {
+            window.YomiAudio.playGlassSlam();
+            triggerCabinJolt();
+            triggerGlassImpact("hit");
+          }
         }, 320);
       }
     } else {
-      calmStreak += 1;
       outcome = "allowed";
-      if (enc.kind === "memory_eraser") {
+      if (activeGreyEraser) {
         triggerGreyMemoryFlash();
-      } else if (enc.kind === "tricky" || enc.kind === "impostor_video") {
-        // Point 1 & 4: Letting an impostor in triggers a real Jumpscare!
+      } else if (enc.kind === "impostor_video") {
         triggerCaught();
         return;
-      } else if (enc.kind === "liminal" || enc.kind === "pleasant") {
-        applyDelta(enc.deltaAllow);
-      }
-      if (calmStreak >= 3 && enc.kind !== "memory_eraser") {
-        calmStreak = 0;
-        setTimeout(() => triggerDreamClip(0), 400);
       }
     }
 
     lastOutcome = outcome;
-    recordVisit(enc, outcome);
+    recordVisit(outcome);
     updateRescueLeds();
     saveState();
 
     setTimeout(() => {
-      if (phase !== "closing") return;
+      if (turnGen !== gen || phase !== "closing") return;
       flickerLayer.style.opacity = "0";
       shaderBlackout = 0;
       shaderMutate = 0;
-      beginDescent();
-    }, 950);
+      beginTravel();
+    }, 920);
   }
 
-  // Point 4: Real photorealistic JUMPSCARE -> Hard Cut to BLACK -> Seamless Endless Next Run!
+  // Real photorealistic Jumpscare -> Hard Cut to BLACK -> Seamless Endless Next Run!
   function triggerCaught() {
     if (phase !== "encounter" && phase !== "closing") return;
     if (state.protection > 0) {
@@ -998,6 +1109,7 @@
       return;
     }
 
+    const gen = ++turnGen;
     phase = "jumpscare";
     syncTouchOverlay();
     clearCutoutImmediate();
@@ -1007,96 +1119,85 @@
     window.YomiAudio.playJumpscareShock();
     if (navigator.vibrate) { try { navigator.vibrate([120, 40, 180]); } catch (_) {} }
 
-    // 1) Explode photorealistic horror close-up + strobe + shake!
     jumpscareImg.src = (currentEncounter && currentEncounter.jumpscare) || "assets/cutouts/jumpscare_monster.jpg";
     jumpscareLayer.classList.remove("hidden");
 
     lastOutcome = "caught";
-    recordVisit(currentEncounter, "caught");
+    recordVisit("caught");
     state.run += 1;
     state.floor = 0;
     state.curse = 0;
-    state.surreal = clamp(state.surreal + 0.14, -1, 1);
-    state.mood = clamp(state.mood - 0.14, -1, 1);
+    state.rescueStreak = 0;
+    state.upperDepth = 0;
+    state.upperUnlocked = false;
+    state.upperCharge = 0;
+    state.ring = Math.min(RING_LABELS.length - 1, state.ring + 1);
     saveState();
 
-    // 2) HARD CUT TO PURE BLACK after 650ms!
     setTimeout(() => {
+      if (turnGen !== gen) return;
       jumpscareLayer.classList.add("hidden");
       phase = "blackout_end";
       flickerLayer.style.opacity = "1";
       shaderBlackout = 1;
-      window.YomiAudio.deadSilence(1200);
+      window.YomiAudio.deadSilence(1100);
 
-      // 3) Seamless transition into next mutated run (NO Game Over!)
       setTimeout(() => {
+        if (turnGen !== gen) return;
         yaw = 0; yawTarget = 0; yawVel = 0;
-        drawDreamScale();
+        drawDreamSpiderPreview();
+        const ph = PHASES[state.phaseIdx % PHASES.length];
+        const st = STRANDS[state.strand % STRANDS.length];
         dreamRunEl.textContent = "FAHRT " + String(state.run).padStart(2, "0");
-        const sCode = String(Math.round((state.surreal + 1) * 50)).padStart(2, "0");
-        const mCode = String(Math.round((state.mood + 1) * 50)).padStart(2, "0");
-        const lCode = String(Math.round(state.liminal * 100)).padStart(2, "0");
-        dreamCodeEl.textContent = "S" + sCode + " · M" + mCode + " · L" + lCode;
+        dreamCodeEl.textContent = ph + " · " + state.displayFloor + " · " + st.kanji;
         dreamScreen.classList.remove("hidden");
 
         setTimeout(() => {
+          if (turnGen !== gen) return;
           dreamScreen.classList.add("hidden");
           flickerLayer.style.opacity = "0";
           shaderBlackout = 0;
           doorOpenAmount = 0;
           doorTarget = 0;
           applyDoorPositions();
-          beginDescent();
-        }, 2200);
-      }, 650);
-    }, 650);
+          beginTravel();
+        }, 2100);
+      }, 620);
+    }, 640);
   }
 
-  function drawDreamScale() {
+  function drawDreamSpiderPreview() {
     const c = dreamCanvas.getContext("2d");
-    const w = dreamCanvas.width;
-    const h = dreamCanvas.height;
+    const w = dreamCanvas.width, h = dreamCanvas.height;
+    const cx = w / 2, cy = h / 2, maxR = w * 0.42;
     c.clearRect(0, 0, w, h);
-    c.strokeStyle = "rgba(150, 165, 160, 0.12)";
+    c.strokeStyle = "rgba(165, 190, 188, 0.16)";
     c.lineWidth = 1;
-    for (let i = 1; i < 6; i++) {
-      const p = (w / 6) * i;
-      c.beginPath(); c.moveTo(p, 0); c.lineTo(p, h); c.stroke();
-      c.beginPath(); c.moveTo(0, p); c.lineTo(w, p); c.stroke();
+    for (let r = 1; r <= 5; r++) {
+      c.beginPath(); c.arc(cx, cy, (maxR / 5) * r, 0, Math.PI * 2); c.stroke();
     }
-    c.strokeStyle = "rgba(190, 205, 200, 0.28)";
-    c.beginPath(); c.moveTo(w / 2, 10); c.lineTo(w / 2, h - 10); c.stroke();
-    c.beginPath(); c.moveTo(10, h / 2); c.lineTo(w - 10, h / 2); c.stroke();
-    const ringR = 24 + state.liminal * 82;
-    c.strokeStyle = "rgba(110, 210, 215, 0.42)";
-    c.setLineDash([4, 4]);
-    c.beginPath(); c.arc(w / 2, h / 2, ringR, 0, Math.PI * 2); c.stroke();
-    c.setLineDash([]);
-    const px = w / 2 + state.surreal * (w * 0.38);
-    const py = h / 2 - state.mood * (h * 0.38);
-    c.strokeStyle = "rgba(255, 58, 50, 0.35)";
-    c.beginPath(); c.moveTo(px, 0); c.lineTo(px, h); c.stroke();
-    c.beginPath(); c.moveTo(0, py); c.lineTo(w, py); c.stroke();
-    const grad = c.createRadialGradient(px, py, 1, px, py, 18);
-    grad.addColorStop(0, "rgba(255, 55, 48, 1)");
-    grad.addColorStop(1, "rgba(255, 55, 48, 0)");
-    c.fillStyle = grad;
-    c.beginPath(); c.arc(px, py, 18, 0, Math.PI * 2); c.fill();
+    STRANDS.forEach((s) => {
+      const a = (s.angleDeg * Math.PI) / 180;
+      c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR); c.stroke();
+    });
+    const curA = (STRANDS[state.strand % STRANDS.length].angleDeg * Math.PI) / 180;
+    const curR = ((state.ring + 1) / 6) * maxR;
+    c.fillStyle = "#ff4e4e";
+    c.beginPath(); c.arc(cx + Math.cos(curA) * curR, cy + Math.sin(curA) * curR, 5, 0, Math.PI * 2); c.fill();
   }
 
-  // Point 6: 100% Instant 2D Screen-Space Button Handler (deduped touchstart + pointerdown, NEVER missed!)
-  let lastCloseTapTs = 0;
+  // ---------- 100 % Reliable 2D Touch Handlers (deduplicated touchstart + pointerdown) ----------
+  let lastCloseTs = 0;
   function handleClosePress(e) {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     const now = performance.now();
-    if (now - lastCloseTapTs < 45) return;
-    lastCloseTapTs = now;
-    totalCloseTaps += 1;
+    if (now - lastCloseTs < 65) return;
+    lastCloseTs = now;
+    playerTouchedThisFloor = true;
 
     window.YomiAudio.ensure();
     window.YomiAudio.playButtonClick();
-    if (navigator.vibrate) { try { navigator.vibrate(25); } catch (_) {} }
-
+    if (navigator.vibrate) { try { navigator.vibrate(24); } catch (_) {} }
     closeGlow.classList.add("pressed");
     setTimeout(() => closeGlow.classList.remove("pressed"), 110);
 
@@ -1110,43 +1211,83 @@
     if (mode === "jammed") {
       tapsDone += 1;
       doorTarget = Math.max(0.18, 1 - (tapsDone / tapsNeeded) * 0.78);
-      if (tapsDone >= tapsNeeded) {
-        closeDoorsAndResolve(true);
-      }
+      if (tapsDone >= tapsNeeded) closeDoorsAndResolve(true);
     } else if (mode === "delayed") {
       if (!delayPending) {
         delayPending = true;
+        const gen = turnGen;
         setTimeout(() => {
-          if (phase === "encounter") closeDoorsAndResolve(true);
-        }, 720);
+          if (turnGen === gen && phase === "encounter") closeDoorsAndResolve(true);
+        }, 700);
       }
     } else {
       closeDoorsAndResolve(true);
     }
   }
-
   hit2dClose.addEventListener("touchstart", handleClosePress, { passive: false });
   hit2dClose.addEventListener("pointerdown", handleClosePress);
 
+  // ALL 6 normal round metal floor buttons (B1-B6) steer spiderweb depth & radial strand!
+  const lastFloorBtnTs = [0, 0, 0, 0, 0, 0];
+  function handleFloorBtnPress(idx, e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    const now = performance.now();
+    if (now - lastFloorBtnTs[idx] < 75) return;
+    lastFloorBtnTs[idx] = now;
+    playerTouchedThisFloor = true;
+
+    window.YomiAudio.ensure();
+    window.YomiAudio.playButtonClick();
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (_) {} }
+
+    state.selectedFloorBtn = idx;
+    if (idx === 0) {
+      // Top-left: pull UPWARD + gentle counter-clockwise (static/liminal)
+      state.pendingRingBias = -1;
+      state.pendingStrandBias = 0;
+      state.upperCharge = Math.min(4, (state.upperCharge || 0) + 1);
+    } else if (idx === 1) {
+      // Top-right: pull UPWARD + gentle clockwise (luminous/surreal)
+      state.pendingRingBias = -1;
+      state.pendingStrandBias = 0;
+      state.upperCharge = Math.min(4, (state.upperCharge || 0) + 1);
+    } else if (idx === 2) {
+      // Mid-left: surreal lateral drift LEFT (◀) across spiderweb strands
+      state.pendingStrandBias = -1;
+      state.pendingRingBias = 0;
+    } else if (idx === 3) {
+      // Mid-right: surreal lateral drift RIGHT (▶) across spiderweb strands
+      state.pendingStrandBias = 1;
+      state.pendingRingBias = 0;
+    } else if (idx === 4) {
+      // Bottom-left: plunge DEEPER into oppressive silence
+      state.pendingRingBias = 1;
+      state.pendingStrandBias = 0;
+      state.upperCharge = Math.max(0, (state.upperCharge || 0) - 1);
+    } else if (idx === 5) {
+      // Bottom-right: plunge DEEPER into nightmare/chaos
+      state.pendingRingBias = 1;
+      state.pendingStrandBias = 1;
+      state.upperCharge = Math.max(0, (state.upperCharge || 0) - 1);
+    }
+    updateFloorButtonGlows();
+    saveState();
+  }
+
   hit2dFloors.forEach((btn) => {
-    const onFloorTap = (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      window.YomiAudio.ensure();
-      window.YomiAudio.playButtonClick();
-      if (navigator.vibrate) { try { navigator.vibrate(18); } catch (_) {} }
-      if (phase === "encounter") state.surreal = clamp(state.surreal + 0.015, -1, 1);
-    };
-    btn.addEventListener("touchstart", onFloorTap, { passive: false });
-    btn.addEventListener("pointerdown", onFloorTap);
+    const idx = parseInt(btn.dataset.floor || "0", 10);
+    btn.addEventListener("touchstart", (e) => handleFloorBtnPress(idx, e), { passive: false });
+    btn.addEventListener("pointerdown", (e) => handleFloorBtnPress(idx, e));
   });
 
   let lastLeverTs = 0;
   function handleLeverPress(e) {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     const now = performance.now();
-    if (now - lastLeverTs < 60) return;
+    if (now - lastLeverTs < 70) return;
     lastLeverTs = now;
+    playerTouchedThisFloor = true;
+
     window.YomiAudio.ensure();
     window.YomiAudio.playLeverClank();
     triggerCabinJolt();
@@ -1178,18 +1319,16 @@
     mirrorAnomalyEl.classList.add("visible");
     window.YomiAudio.playWhisperGlass();
   }
-
   function hideMirrorAnomaly() {
     mirrorAnomalyActive = false;
     mirrorAnomalyEl.classList.remove("visible");
   }
-
   function flashPeripheralShadow() {
     peripheralShadow.classList.add("flash");
     setTimeout(() => peripheralShadow.classList.remove("flash"), 340);
   }
 
-  // Smooth 3D head-turn drag (never fires when touching a 2D overlay button because buttons stopPropagation!)
+  // Smooth 3D head-turn drag (60 FPS, zero canvas redraws during drag!)
   function onDragStart(clientX) {
     if (phase === "title" || phase === "entering" || phase === "blackout_end" || phase === "jumpscare") return;
     dragging = true;
@@ -1197,7 +1336,6 @@
     dragLastTs = performance.now();
     yawVel = 0;
   }
-
   function onDragMove(clientX) {
     if (!dragging) return;
     const now = performance.now();
@@ -1211,557 +1349,575 @@
     yaw = clamp(yaw + degDelta, -92, 92);
     yawTarget = yaw;
     yawVel = (degDelta / dt) * 1000;
-    // Point 7: ZERO canvas redraws during drag -> silky 60 FPS!
   }
-
   function onDragEnd() {
     if (!dragging) return;
     dragging = false;
     const projected = yaw + clamp(yawVel * 0.14, -36, 36);
-    if (projected < -34) {
-      yawTarget = -90;
-    } else if (projected > 34) {
-      yawTarget = 90;
-      if (Math.random() < 0.45) showMirrorAnomaly(false);
-    } else {
-      yawTarget = 0;
-      if (mirrorAnomalyActive) {
-        hideMirrorAnomaly();
-        flashPeripheralShadow();
-      }
+    if (projected < -34) yawTarget = -90;
+    else if (projected > 34) yawTarget = 90;
+    else yawTarget = 0;
+
+    if (yawTarget === 0) {
+      if (mirrorAnomalyActive) { hideMirrorAnomaly(); flashPeripheralShadow(); }
       mirrorTriggeredThisTurn = false;
-    }
-  }
-
-  stage.addEventListener("pointerdown", (e) => {
-    if (e.target && e.target.closest && e.target.closest("#touch-overlay")) return;
-    onDragStart(e.clientX);
-  });
-  window.addEventListener("pointermove", (e) => onDragMove(e.clientX));
-  window.addEventListener("pointerup", () => onDragEnd());
-  window.addEventListener("pointercancel", () => onDragEnd());
-
-  window.addEventListener("load", () => {
-    window.YomiAudio.startIntroTrack();
-  });
-
-  function startFromTitle() {
-    if (phase !== "title") return;
-    phase = "entering";
-    window.YomiAudio.ensure();
-    window.YomiAudio.playStartImpact();
-    syncCabinGeometry();
-    updateRescueLeds();
-    titleScreen.classList.add("entering");
-    flickerLayer.style.opacity = "0.42";
-    setTimeout(() => { flickerLayer.style.opacity = "0"; }, 140);
-    setTimeout(() => {
-      titleScreen.classList.add("hidden");
-      titleScreen.classList.remove("entering");
-      try { titleVideo.pause(); } catch (_) {}
-      beginDescent();
-    }, 860);
-  }
-  titleScreen.addEventListener("click", startFromTitle);
-  titleScreen.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") startFromTitle();
-  });
-
-  function applyDoorPositions() {
-    const pct = doorOpenAmount * 96;
-    doorLeft.style.transform = "translateX(" + (-pct).toFixed(2) + "%)";
-    doorRight.style.transform = "translateX(" + pct.toFixed(2) + "%)";
-    window.YomiAudio.setDoorOpen(doorOpenAmount > 0.12);
-    if (glassMarks) glassMarks.style.visibility = doorOpenAmount > 0.08 ? "hidden" : "visible";
-  }
-
-  function tick(ts) {
-    const dt = Math.min(0.05, (ts - (lastFrameTs || ts)) / 1000);
-    lastFrameTs = ts;
-
-    // 1) 3D head-turning with inertia
-    if (!dragging) {
-      const diff = yawTarget - yaw;
-      yaw += diff * Math.min(1, dt * 11.5);
-      if (Math.abs(diff) < 0.08) yaw = yawTarget;
-    }
-
-    const rideVib = phase === "descending" ? Math.sin(ts * 0.036) * 1.9 : 0;
-    const breathY = Math.sin(ts * 0.0017) * 2.2 + rideVib;
-    const breathPitch = Math.sin(ts * 0.0013) * 0.42;
-    stage.style.setProperty("--yaw", yaw.toFixed(2) + "deg");
-    stage.style.setProperty("--pitch", breathPitch.toFixed(2) + "deg");
-    stage.style.setProperty("--breath-y", breathY.toFixed(2) + "px");
-    syncTouchOverlay();
-
-    if (window.YomiDepth) {
-      const px = clamp(-yaw / 52, -1.2, 1.2) + Math.sin(ts * 0.0011) * 0.14;
-      const py = Math.cos(ts * 0.00085) * 0.10 + (breathY / 28);
-      window.YomiDepth.setMotion(px, py);
-    }
-
-    // 2) Point 2: Real smooth vertical elevator shaft scrolling UPWARD during descent!
-    if (phase === "descending") {
-      descentElapsed += dt * 1000;
-      const p = clamp(descentElapsed / descentTotalMs, 0, 1);
-      // Smooth accelerate -> fast cruise -> decelerate braking curve
-      const speedCurve = p < 0.18 ? (p / 0.18) : p > 0.80 ? Math.max(0.05, (1 - p) / 0.20) : 1.0;
-      shaftVelY = 760 * speedCurve;
-      shaftPosY = (shaftPosY - shaftVelY * dt) % 1024;
-      shaftScroll.style.backgroundPosition = "0px " + Math.round(shaftPosY) + "px";
-    }
-
-    // Mirror staring -> rare 480p dream clip
-    if (phase !== "title" && phase !== "entering" && yaw > 68 && !dreamClipPlaying) {
-      mirrorStareMs += dt * 1000;
-      if (mirrorStareMs > 1800 && !mirrorAnomalyActive && Math.random() < 0.02) showMirrorAnomaly(false);
-      if (mirrorStareMs > 3800) {
-        mirrorStareMs = 0;
-        hideMirrorAnomaly();
-        triggerDreamClip(0);
-      }
-    } else {
       mirrorStareMs = 0;
-      if (yaw < 22 && mirrorAnomalyActive) hideMirrorAnomaly();
+    }
+    if (yawTarget === 90 && (state.ring >= 1 || state.curse > 0 || Math.random() < 0.42)) {
+      setTimeout(() => { if (yaw > 55) showMirrorAnomaly(false); }, 360);
+    }
+  }
+
+  stage.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    onDragStart(e.touches[0].clientX);
+  }, { passive: true });
+  stage.addEventListener("touchmove", (e) => {
+    if (!dragging || e.touches.length !== 1) return;
+    onDragMove(e.touches[0].clientX);
+  }, { passive: true });
+  stage.addEventListener("touchend", () => onDragEnd(), { passive: true });
+  stage.addEventListener("touchcancel", () => onDragEnd(), { passive: true });
+
+  stage.addEventListener("mousedown", (e) => onDragStart(e.clientX));
+  window.addEventListener("mousemove", (e) => { if (dragging) onDragMove(e.clientX); });
+  window.addEventListener("mouseup", () => onDragEnd());
+
+  // ---------- Left Wall: Radial Japanese Elevator Floor Spiderweb ("Spinnennetz") ----------
+  // Sized strictly from stage dimensions (fixes 3D rotated getBoundingClientRect() distortion!)
+  function nodeXY(ring, strand, upperDepth, cx, cy, maxR, upperY) {
+    if (upperDepth > 0) {
+      // Upper Dreamcore breakout crown at 12 o'clock above the web
+      const stepY = upperY - (upperDepth - 1) * (maxR * 0.16);
+      return { x: cx, y: stepY };
+    }
+    const r = maxR * (0.20 + (clamp(ring, 0, 5) / 5) * 0.78);
+    const a = (STRANDS[((strand % 8) + 8) % 8].angleDeg * Math.PI) / 180;
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+  }
+
+  function drawFloorMap() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const sw = stage.clientWidth || window.innerWidth || 412;
+    const sh = stage.clientHeight || window.innerHeight || 915;
+    const W = Math.max(420, Math.round(sw * 1.18 * dpr));
+    const H = Math.max(880, Math.round(sh * 1.12 * dpr));
+    if (mapCanvas.width !== W || mapCanvas.height !== H) {
+      mapCanvas.width = W;
+      mapCanvas.height = H;
     }
 
-    // 3) Heavy mechanical doors
-    const doorSpeed = phase === "closing" ? 3.1 : 2.2;
-    if (Math.abs(doorTarget - doorOpenAmount) > 0.002) {
-      const dir = Math.sign(doorTarget - doorOpenAmount);
-      doorOpenAmount = clamp(doorOpenAmount + dir * doorSpeed * dt, 0, 1);
-      if (dir > 0 && doorOpenAmount > doorTarget) doorOpenAmount = doorTarget;
-      if (dir < 0 && doorOpenAmount < doorTarget) doorOpenAmount = doorTarget;
-      applyDoorPositions();
+    // Software 2D context: never loses WebGL/GPU backing store on Android WebView
+    const c = mapCanvas.getContext("2d", { alpha: false, willReadFrequently: true });
+    c.fillStyle = "#0a0d0e";
+    c.fillRect(0, 0, W, H);
+
+    // Dark weathered brushed steel background
+    if (cabinMetalImg.complete && cabinMetalImg.naturalWidth > 0) {
+      c.save();
+      c.globalAlpha = 0.42;
+      c.drawImage(cabinMetalImg, 0, 0, W, H);
+      c.restore();
+      c.fillStyle = "rgba(6, 9, 10, 0.64)";
+      c.fillRect(0, 0, W, H);
     }
 
-    // 4) Encounter progression
-    if (phase === "encounter" && currentEncounter && !dreamClipPlaying) {
-      const lookAwayMult = lookingAway() ? 1.85 : 1.0;
-      const step = (dt * 1000 * lookAwayMult) / currentEncounter.durationMs;
-      encounterProgress = clamp(encounterProgress + step, 0, 1);
+    // Subtle vertical panel seams & top fluorescent reflection
+    c.strokeStyle = "rgba(0, 0, 0, 0.72)";
+    c.lineWidth = 2 * dpr;
+    [W * 0.10, W * 0.90].forEach((x) => {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+    });
+    const topGlow = c.createLinearGradient(0, 0, 0, H);
+    topGlow.addColorStop(0, "rgba(195, 220, 218, 0.13)");
+    topGlow.addColorStop(0.25, "rgba(110, 130, 128, 0.03)");
+    topGlow.addColorStop(1, "rgba(0, 0, 0, 0.66)");
+    c.fillStyle = topGlow;
+    c.fillRect(0, 0, W, H);
 
-      if (isHumanRescueKind(currentEncounter.kind)) {
-        const rescueAt = currentEncounter.rescueAt || 0.45;
-        if (!humanBoarded && encounterProgress >= rescueAt) {
-          humanBoarded = true;
-          state.rescued = (state.rescued || 0) + 1;
-          state.protection = Math.min(2, (state.protection || 0) + 1);
-          updateRescueLeds();
-          triggerCutoutBoarding(currentEncounter);
-          updateCloseGlow();
-        }
-        if (currentEncounter.kind === "chase_rescue" && humanBoarded && !chaseSprintFired && encounterProgress >= rescueAt + 0.08) {
-          chaseSprintFired = true;
-          window.YomiAudio.playSprintSteps(1.25, 0);
-          window.YomiAudio.setHeartbeat(134);
-          window.YomiAudio.setThreatStatic(0.92);
-        }
-      }
+    // Recessed dark glass-and-steel Japanese floor directory plate
+    const px = W * 0.12, py = H * 0.09, pw = W * 0.76, ph = H * 0.80;
+    c.fillStyle = "rgba(0, 0, 0, 0.82)";
+    c.fillRect(px - 5 * dpr, py - 5 * dpr, pw + 10 * dpr, ph + 10 * dpr);
 
-      if (currentEncounter.kind === "mutant_sprinter" && !mutantFlipped && encounterProgress >= (currentEncounter.mutateAt || 0.42)) {
-        mutantFlipped = true;
-        shaderMutate = 0.88;
-        shaderBlackout = 0.85;
-        flickerLayer.style.opacity = "0.88";
-        window.YomiAudio.playMutationSnap();
-        window.YomiAudio.setHeartbeat(138);
-        window.YomiAudio.setThreatStatic(1.0);
-        updateCloseGlow();
-        setTimeout(() => {
-          shaderBlackout = 0;
-          flickerLayer.style.opacity = "0";
-        }, 160);
-      }
+    const plateGrad = c.createLinearGradient(px, py, px + pw, py + ph);
+    plateGrad.addColorStop(0, "#101517");
+    plateGrad.addColorStop(0.5, "#0a0e10");
+    plateGrad.addColorStop(1, "#070a0b");
+    c.fillStyle = plateGrad;
+    c.fillRect(px, py, pw, ph);
 
-      if (currentEncounter.kind === "threat_flicker" && encounterProgress > 0.42 && lastFlickerStep < 1) {
-        lastFlickerStep = 1;
-        window.YomiAudio.playFlickerSnap();
-        flickerLayer.style.opacity = "0.96";
-        shaderBlackout = 0.96;
-        setTimeout(() => {
-          flickerLayer.style.opacity = powerDown ? "0.45" : "0";
-          shaderBlackout = powerDown ? 0.35 : 0;
-          window.YomiAudio.playWhisperGlass();
-        }, 180);
-      }
+    c.strokeStyle = "rgba(145, 168, 166, 0.24)";
+    c.lineWidth = 1.6 * dpr;
+    c.strokeRect(px, py, pw, ph);
 
-      if (!powerDown && !shaderBlackout && Math.random() < (state.curse > 0 ? 0.024 : 0.006)) {
-        flickerLayer.style.opacity = "0.34";
-        shaderBlackout = 0.32;
-        setTimeout(() => {
-          if (!powerDown && phase === "encounter") {
-            flickerLayer.style.opacity = "0";
-            shaderBlackout = 0;
-          }
-        }, 65);
-      }
+    // Corner rivets
+    c.fillStyle = "rgba(155, 175, 172, 0.34)";
+    [[px + 10 * dpr, py + 10 * dpr], [px + pw - 10 * dpr, py + 10 * dpr],
+     [px + 10 * dpr, py + ph - 10 * dpr], [px + pw - 10 * dpr, py + ph - 10 * dpr]].forEach(([rx, ry]) => {
+      c.beginPath(); c.arc(rx, ry, 2.8 * dpr, 0, Math.PI * 2); c.fill();
+    });
 
-      let baseZoom = 1.03 + encounterProgress * (
-        currentEncounter.kind === "monster_sprint" ||
-        currentEncounter.kind === "mutant_sprinter" ||
-        (currentEncounter.kind === "chase_rescue" && humanBoarded)
-          ? 0.18
-          : 0.08
-      ) + passZoomBoost;
-      let sideDrift = passShiftX;
-      if (currentEncounter.kind === "side_door_step") {
-        sideDrift += (1 - Math.min(1, encounterProgress * 1.6)) * 0.06;
-      }
+    // Japanese directory header (minimal diegetic, zero foreign brand names)
+    c.fillStyle = "rgba(186, 206, 202, 0.56)";
+    c.font = `600 ${Math.round(13 * dpr)}px monospace`;
+    c.textAlign = "center";
+    c.fillText("階 層 網  ·  YOMI", px + pw / 2, py + 24 * dpr);
 
-      if (window.YomiDepth) {
-        window.YomiDepth.setEffect({
-          zoom: baseZoom,
-          shiftX: sideDrift,
-          blackout: shaderBlackout,
-          mutate: shaderMutate,
-          strength: 0.058,
-        });
-      }
+    // Spiderweb geometry inside plate
+    const cx = px + pw * 0.5;
+    const cy = py + ph * 0.60;
+    const maxR = Math.min(pw * 0.41, ph * 0.33);
+    const upperBaseY = cy - maxR * 1.18;
 
-      if (encounterProgress >= 1) {
-        const lethal =
-          currentEncounter.kind === "threat_flicker" ||
-          currentEncounter.kind === "monster_sprint" ||
-          currentEncounter.kind === "mutant_sprinter" ||
-          currentEncounter.kind === "impostor_video" ||
-          currentEncounter.kind === "chase_rescue";
-        if (lethal) triggerCaught();
-        else closeDoorsAndResolve(false);
+    // 1) Secret Upper Breakout Chamber (▲ 1F -> ▲ 2F -> ▲ ∞) at top crown
+    const upOpen = state.upperUnlocked || state.upperDepth > 0;
+    c.save();
+    c.strokeStyle = upOpen ? "rgba(150, 240, 255, 0.72)" : "rgba(120, 140, 142, 0.16)";
+    c.lineWidth = (upOpen ? 2.2 : 1.1) * dpr;
+    c.setLineDash(upOpen ? [] : [4 * dpr, 4 * dpr]);
+    c.beginPath();
+    c.moveTo(cx, cy - maxR * 0.98);
+    c.lineTo(cx, upperBaseY - maxR * 0.34);
+    c.stroke();
+    c.setLineDash([]);
+
+    ["▲ 1F", "▲ 2F", "▲ ∞"].forEach((lbl, i) => {
+      const uy = upperBaseY - i * (maxR * 0.16);
+      c.beginPath();
+      c.arc(cx, uy, (upOpen ? 4.2 : 2.6) * dpr, 0, Math.PI * 2);
+      c.fillStyle = upOpen ? (state.upperDepth === i + 1 ? "#c4fbff" : "rgba(125, 226, 245, 0.55)") : "rgba(95, 110, 112, 0.22)";
+      c.fill();
+      c.fillStyle = upOpen ? "rgba(178, 245, 255, 0.85)" : "rgba(125, 142, 144, 0.24)";
+      c.font = `600 ${Math.round(9.5 * dpr)}px monospace`;
+      c.textAlign = "left";
+      c.fillText(lbl, cx + 10 * dpr, uy + 3.5 * dpr);
+    });
+    c.restore();
+
+    // 2) Concentric Japanese depth rings (B1 -> B3 -> B7 -> B13 -> B24 -> B44)
+    RING_LABELS.forEach((lbl, rIdx) => {
+      const r = maxR * (0.20 + (rIdx / 5) * 0.78);
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.strokeStyle = rIdx === state.ring && state.upperDepth === 0
+        ? "rgba(215, 228, 226, 0.28)"
+        : "rgba(130, 152, 150, 0.13)";
+      c.lineWidth = (rIdx === state.ring ? 1.5 : 1.0) * dpr;
+      c.stroke();
+
+      // Subtle ring floor label along 6-o'clock / slight offset
+      c.fillStyle = "rgba(155, 178, 175, 0.44)";
+      c.font = `500 ${Math.round(8.5 * dpr)}px monospace`;
+      c.textAlign = "left";
+      c.fillText(lbl, cx + 4 * dpr, cy + r - 2 * dpr);
+    });
+
+    // 3) 8 Radial dream strands (spokes) + authentic kanji sector markers
+    STRANDS.forEach((s, idx) => {
+      const a = (s.angleDeg * Math.PI) / 180;
+      const ex = cx + Math.cos(a) * maxR;
+      const ey = cy + Math.sin(a) * maxR;
+
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(ex, ey);
+      c.strokeStyle = idx === state.strand && state.upperDepth === 0
+        ? "rgba(210, 225, 222, 0.32)"
+        : "rgba(130, 152, 150, 0.14)";
+      c.lineWidth = (idx === state.strand ? 1.6 : 1.0) * dpr;
+      c.stroke();
+
+      // Outer kanji sector emblem
+      const lx = cx + Math.cos(a) * (maxR + 18 * dpr);
+      const ly = cy + Math.sin(a) * (maxR + 18 * dpr);
+      c.fillStyle = idx === state.strand && state.upperDepth === 0 ? s.color : "rgba(165, 185, 182, 0.48)";
+      c.font = `600 ${Math.round(12 * dpr)}px sans-serif`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(s.kanji, lx, ly);
+    });
+    c.textBaseline = "alphabetic";
+
+    // 4) Spiderweb silk threads & glowing visited floor nodes (gradually fading over 44 rides!)
+    const visits = Array.isArray(state.visits) && state.visits.length > 0
+      ? state.visits
+      : [{ ring: 0, strand: 0, upperDepth: 0, label: "B1", dir: "down", outcome: "start" }];
+
+    for (let i = 1; i < visits.length; i++) {
+      const v0 = visits[i - 1];
+      const v1 = visits[i];
+      const p0 = nodeXY(v0.ring, v0.strand, v0.upperDepth || 0, cx, cy, maxR, upperBaseY);
+      const p1 = nodeXY(v1.ring, v1.strand, v1.upperDepth || 0, cx, cy, maxR, upperBaseY);
+      const age = (visits.length - 1 - i) / Math.max(1, visits.length);
+      const alpha = Math.max(0.10, (1 - age * 0.85) * 0.85);
+
+      c.beginPath();
+      c.moveTo(p0.x, p0.y);
+      if (v1.link === "lateral") {
+        // Curved organic spiderweb cross-strand silk thread!
+        const mx = (p0.x + p1.x) * 0.5 + (cx - (p0.x + p1.x) * 0.5) * 0.22;
+        const my = (p0.y + p1.y) * 0.5 + (cy - (p0.y + p1.y) * 0.5) * 0.22;
+        c.quadraticCurveTo(mx, my, p1.x, p1.y);
+        c.strokeStyle = `rgba(255, 202, 108, ${alpha.toFixed(2)})`;
+      } else if (v1.upperDepth > 0 || v0.upperDepth > 0) {
+        c.lineTo(p1.x, p1.y);
+        c.strokeStyle = `rgba(150, 242, 255, ${alpha.toFixed(2)})`;
+      } else if (v1.outcome === "caught" || v1.outcome === "locked_out") {
+        c.lineTo(p1.x, p1.y);
+        c.strokeStyle = `rgba(230, 72, 72, ${alpha.toFixed(2)})`;
+      } else {
+        c.lineTo(p1.x, p1.y);
+        c.strokeStyle = `rgba(142, 212, 204, ${alpha.toFixed(2)})`;
       }
+      c.lineWidth = (1.3 + (1 - age) * 1.1) * dpr;
+      c.stroke();
     }
 
-    requestAnimationFrame(tick);
+    // Draw visited floor nodes + labels for recent nodes
+    visits.forEach((v, i) => {
+      const pt = nodeXY(v.ring, v.strand, v.upperDepth || 0, cx, cy, maxR, upperBaseY);
+      const age = (visits.length - 1 - i) / Math.max(1, visits.length);
+      const alpha = Math.max(0.14, 1 - age * 0.84);
+      const isCur = i === visits.length - 1;
+
+      let col = `rgba(175, 224, 218, ${alpha.toFixed(2)})`;
+      if (v.upperDepth > 0) col = `rgba(168, 246, 255, ${alpha.toFixed(2)})`;
+      else if (v.outcome === "rescued") col = `rgba(255, 210, 128, ${alpha.toFixed(2)})`;
+      else if (v.outcome === "caught" || v.outcome === "locked_out") col = `rgba(236, 74, 74, ${alpha.toFixed(2)})`;
+
+      c.beginPath();
+      c.arc(pt.x, pt.y, (isCur ? 4.8 : 2.8) * dpr, 0, Math.PI * 2);
+      c.fillStyle = col;
+      c.fill();
+
+      if (isCur || i >= visits.length - 5) {
+        c.fillStyle = `rgba(218, 232, 228, ${(alpha * 0.9).toFixed(2)})`;
+        c.font = `600 ${Math.round(8.8 * dpr)}px monospace`;
+        c.textAlign = "left";
+        c.fillText(v.label || "B1", pt.x + 6 * dpr, pt.y - 3 * dpr);
+      }
+    });
+
+    // Bottom status bar inside steel plate (diegetic phase + run code)
+    const phaseTag = PHASES[state.phaseIdx % PHASES.length];
+    const st = STRANDS[state.strand % STRANDS.length];
+    c.fillStyle = "rgba(168, 188, 185, 0.52)";
+    c.font = `600 ${Math.round(10.5 * dpr)}px monospace`;
+    c.textAlign = "center";
+    c.fillText(
+      `FAHRT ${String(state.run).padStart(2, "0")}  ·  ${phaseTag}  ·  ${st.kanji}  ·  ${state.displayFloor}`,
+      px + pw / 2,
+      py + ph - 14 * dpr
+    );
+
+    // Position GPU-animated pulsing dot over the exact current spiderweb node
+    const curPt = nodeXY(state.ring, state.strand, state.upperDepth || 0, cx, cy, maxR, upperBaseY);
+    if (mapCurDot) {
+      mapCurDot.style.left = ((curPt.x / W) * 100).toFixed(2) + "%";
+      mapCurDot.style.top = ((curPt.y / H) * 100).toFixed(2) + "%";
+      mapCurDot.style.background = state.upperDepth > 0 ? "#b8f8ff" : "#ff4d4d";
+      mapCurDot.style.boxShadow = state.upperDepth > 0
+        ? "0 0 12px rgba(150, 242, 255, 0.95)"
+        : "0 0 12px rgba(255, 70, 70, 0.92)";
+    }
   }
 
   function drawFloorMapIfDirty() {
     if (!mapDirty) return;
     mapDirty = false;
     drawFloorMap();
-    // Position GPU-composited station dot on active floor!
-    const wallEl = document.getElementById("wall-left");
-    const rect = wallEl ? wallEl.getBoundingClientRect() : stage.getBoundingClientRect();
-    const maxRows = 12;
-    const currentDepth = clamp(state.floor || 1, 1, maxRows);
-    const topPct = 13;
-    const botPct = 86;
-    const yPct = topPct + ((currentDepth - 1) / (maxRows - 1)) * (botPct - topPct);
-    if (mapCurDot && rect.width > 0) {
-      mapCurDot.style.left = "50%";
-      mapCurDot.style.top = yPct.toFixed(2) + "%";
+  }
+
+  // ---------- Seamless Title Start (Intro Soundtrack + Tap Crossfade) ----------
+  let introAudioAttempted = false;
+  function tryStartIntroAudio() {
+    if (introAudioAttempted || phase !== "title") return;
+    introAudioAttempted = true;
+    window.YomiAudio.startIntroTrack();
+  }
+  window.addEventListener("load", tryStartIntroAudio);
+  setTimeout(tryStartIntroAudio, 250);
+
+  function startExperience(e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    if (phase !== "title") return;
+    phase = "entering";
+    window.YomiAudio.ensure();
+    window.YomiAudio.fadeOutIntroTrack(620);
+    window.YomiAudio.playStartImpact();
+    if (navigator.vibrate) { try { navigator.vibrate([30, 25, 65]); } catch (_) {} }
+
+    titleScreen.classList.add("exiting");
+    flickerLayer.style.opacity = "0.88";
+    setTimeout(() => { flickerLayer.style.opacity = "0"; }, 200);
+
+    setTimeout(() => {
+      try { titleVideo.pause(); } catch (_) {}
+      titleScreen.classList.add("hidden");
+      titleScreen.classList.remove("exiting");
+      syncCabinGeometry();
+      updateElevatorSkin();
+      updateRescueLeds();
+      updateFloorButtonGlows();
+      beginTravel();
+    }, 520);
+  }
+  titleScreen.addEventListener("click", startExperience);
+  titleScreen.addEventListener("touchstart", startExperience, { passive: false });
+  titleScreen.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") startExperience(e);
+  });
+
+  // ---------- Main 60-FPS Animation & Gameplay Loop ----------
+  let lastTs = performance.now();
+  function tick(now) {
+    const dtMs = Math.min(60, now - lastTs);
+    lastTs = now;
+    const dt = dtMs / 1000;
+
+    // Smooth 3D head-turn interpolation
+    if (!dragging) {
+      yaw += (yawTarget - yaw) * Math.min(1, dt * 11.5);
+      if (Math.abs(yawTarget - yaw) < 0.08) yaw = yawTarget;
     }
-  }
 
-  // ---------- Linke 3D-Wand: Verblassende U-Bahn-Traumkarte nach unten ----------
-  function mulberry32(a) {
-    return function () {
-      let t = (a += 0x6d2b79f5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+    const inGame = phase !== "title" && phase !== "entering";
+    const breathY = inGame ? Math.sin(now * 0.0018) * 2.2 : 0;
+    const pitch = inGame ? Math.sin(now * 0.0012) * 0.45 : 0;
+    stage.style.setProperty("--yaw", yaw.toFixed(2) + "deg");
+    stage.style.setProperty("--pitch", pitch.toFixed(2) + "deg");
+    stage.style.setProperty("--breath-y", breathY.toFixed(2) + "px");
+    syncTouchOverlay();
 
-  function getMetalTexture() {
-    const img = elevatorFrame;
-    if (!img || !img.complete || !img.naturalWidth) return null;
-    const cv = document.createElement("canvas");
-    cv.width = 64; cv.height = 256;
-    cv.getContext("2d").drawImage(img, 82, 240, 64, 512, 0, 0, 64, 256);
-    return cv;
-  }
-
-  function drawFloorMap() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const wallEl = document.getElementById("wall-left");
-    const rect = wallEl ? wallEl.getBoundingClientRect() : stage.getBoundingClientRect();
-    const W = Math.max(360, Math.round((rect.width || 480) * dpr));
-    const H = Math.max(760, Math.round((rect.height || 960) * dpr));
-    if (mapCanvas.width !== W || mapCanvas.height !== H) {
-      mapCanvas.width = W;
-      mapCanvas.height = H;
-    }
-    // Hotfix 1.1: Software-2D-Kontext – kein GPU-Canvas-Verlust (weisse Wand) auf Android-WebView
-    const c = mapCanvas.getContext("2d", { alpha: false, willReadFrequently: true });
-    c.fillStyle = "#0b0e0f";
-    c.fillRect(0, 0, W, H);
-
-    const tex = getMetalTexture();
-    if (tex) {
-      c.fillStyle = c.createPattern(tex, "repeat");
-      c.fillRect(0, 0, W, H);
-      c.fillStyle = "rgba(6, 9, 10, 0.56)";
-      c.fillRect(0, 0, W, H);
+    // Secret Trigger #1: Calmly staring into the right mirror for >= 5.0 seconds triggers rare dream clip (respecting >= 7 floor cooldown!)
+    if (phase === "encounter" && yaw > 55) {
+      mirrorStareMs += dtMs;
+      if (mirrorStareMs >= 5000 && canTriggerDreamClip()) {
+        mirrorStareMs = 0;
+        triggerDreamClip(0, "mirror_stare");
+      }
     } else {
-      c.fillStyle = "#111517";
-      c.fillRect(0, 0, W, H);
+      mirrorStareMs = 0;
     }
 
-    c.strokeStyle = "rgba(0, 0, 0, 0.68)";
-    c.lineWidth = 2 * dpr;
-    [W * 0.11, W * 0.89].forEach((x) => {
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
-    });
-
-    const lg = c.createLinearGradient(0, 0, 0, H);
-    lg.addColorStop(0, "rgba(195, 215, 212, 0.14)");
-    lg.addColorStop(0.28, "rgba(120, 140, 138, 0.03)");
-    lg.addColorStop(1, "rgba(0, 0, 0, 0.62)");
-    c.fillStyle = lg;
-    c.fillRect(0, 0, W, H);
-
-    const px = W * 0.16, py = H * 0.10, pw = W * 0.68, ph = H * 0.78;
-    c.fillStyle = "rgba(0, 0, 0, 0.74)";
-    c.fillRect(px - 5 * dpr, py - 5 * dpr, pw + 10 * dpr, ph + 10 * dpr);
-
-    const plate = c.createLinearGradient(px, py, px + pw, py + ph);
-    plate.addColorStop(0, "#14191b");
-    plate.addColorStop(0.5, "#0d1113");
-    plate.addColorStop(1, "#090c0e");
-    c.fillStyle = plate;
-    c.fillRect(px, py, pw, ph);
-
-    c.strokeStyle = "rgba(148, 160, 158, 0.32)";
-    c.lineWidth = 2 * dpr;
-    c.strokeRect(px, py, pw, ph);
-
-    [[px + 10 * dpr, py + 10 * dpr], [px + pw - 10 * dpr, py + 10 * dpr],
-     [px + 10 * dpr, py + ph - 10 * dpr], [px + pw - 10 * dpr, py + ph - 10 * dpr]].forEach(([sx, sy]) => {
-      const sg = c.createRadialGradient(sx - dpr, sy - dpr, 0.5, sx, sy, 4 * dpr);
-      sg.addColorStop(0, "#8e9694");
-      sg.addColorStop(1, "#1e2223");
-      c.fillStyle = sg;
-      c.beginPath(); c.arc(sx, sy, 4 * dpr, 0, Math.PI * 2); c.fill();
-    });
-
-    const visits = Array.isArray(state.visits) ? state.visits : [];
-    const currentDepth = Math.max(1, state.floor || 1);
-    const maxRows = 11;
-    const topY = py + ph * 0.08;
-    const botY = py + ph * 0.92;
-    const stepY = (botY - topY) / (maxRows - 1);
-    const cx = px + pw * 0.50;
-
-    // Alte Markierungen verblassen über frühere Fahrten!
-    function fadeOf(v) {
-      if (!v) return 0;
-      const age = Math.max(0, (state.run || 1) - (v.run || state.run));
-      return Math.max(0.22, 1 - age * 0.28);
+    // Peripheral corner-of-eye shadow flash on deep floors
+    if (phase === "encounter" && Math.abs(yaw) > 16 && Math.abs(yaw) < 44 && !peripheralFired && state.ring >= 1) {
+      peripheralFired = true;
+      flashPeripheralShadow();
+    } else if (Math.abs(yaw) < 6) {
+      peripheralFired = false;
     }
 
-    const COL_MAIN = "rgba(215, 224, 220, 0.72)";
-    const COL_DIM = "rgba(150, 164, 162, 0.34)";
+    // Real 4-direction visible elevator shaft scrolling behind the two vertical door glass windows!
+    if (phase === "descending") {
+      travelElapsed += dtMs;
+      const p = clamp(travelElapsed / travelTotalMs, 0, 1);
+      const speedCurve = p < 0.16 ? (p / 0.16) : p > 0.80 ? Math.max(0.05, (1 - p) / 0.20) : 1.0;
+      shaftVel = speedCurve * 720;
 
-    function subwayBranch(x0, y0, x1, y1, rgb, alpha) {
-      const dx = x1 - x0;
-      const diag = Math.min(Math.abs(dx), (y1 - y0) * 0.45);
-      const midY = y0 + diag;
-      const col = alpha > 0 ? "rgba(" + rgb + "," + (0.82 * alpha).toFixed(2) + ")" : COL_DIM;
-      c.save();
-      c.strokeStyle = col;
-      c.lineWidth = (alpha > 0 ? 3.2 : 1.7) * dpr;
-      c.lineCap = "round";
-      c.lineJoin = "round";
-      if (alpha > 0.35) { c.shadowColor = col; c.shadowBlur = 7 * dpr; }
-      c.beginPath();
-      c.moveTo(x0, y0);
-      c.lineTo(x0 + Math.sign(dx) * diag, midY);
-      c.lineTo(x1, midY);
-      c.lineTo(x1, y1);
-      c.stroke();
-      c.restore();
-    }
-
-    function stationDot(x, y, rgb, alpha, isCurrent, label) {
-      const r = (isCurrent ? 6.0 : alpha > 0 ? 4.4 : 3.0) * dpr;
-      if (isCurrent) {
-        const g = c.createRadialGradient(x, y, 0, x, y, r * 3.4);
-        g.addColorStop(0, "rgba(255, 52, 44, 0.85)");
-        g.addColorStop(1, "rgba(255, 52, 44, 0)");
-        c.fillStyle = g;
-        c.beginPath(); c.arc(x, y, r * 3.4, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = isCurrent ? "#ff3b30" : alpha > 0 ? "#0e1214" : "#151a1c";
-      c.strokeStyle = isCurrent ? "#ffd2cc" : alpha > 0 ? "rgba(" + rgb + "," + (0.9 * alpha).toFixed(2) + ")" : "rgba(135, 148, 146, 0.28)";
-      c.lineWidth = (alpha > 0 || isCurrent ? 2.1 : 1.2) * dpr;
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
-
-      if (label) {
-        c.font = "700 " + Math.round(9.2 * dpr) + 'px "Courier New", monospace';
-        c.fillStyle = isCurrent ? "rgba(255, 110, 100, 0.95)" : alpha > 0 ? "rgba(208, 218, 214, " + (0.78 * alpha).toFixed(2) + ")" : "rgba(135, 148, 146, 0.26)";
-        c.textAlign = "center";
-        c.fillText(label, x, y - 8.5 * dpr);
+      if (activeTravelDir === "left" || activeTravelDir === "right") {
+        // Horizontal concrete/steel shaft streaking sideways (◀ or ▶)!
+        const sign = activeTravelDir === "left" ? 1 : -1;
+        shaftOffsetX = (shaftOffsetX + sign * shaftVel * dt + 3000) % 300;
+        shaftScrollH.style.backgroundPosition = `${shaftOffsetX.toFixed(1)}px 0px, 0px 0px, ${(shaftOffsetX * 0.85).toFixed(1)}px 0px`;
+      } else {
+        // Vertical concrete shaft: ▼ moves wall UPWARD (-), ▲ moves wall DOWNWARD (+) so you visibly ascend!
+        const sign = activeTravelDir === "up" ? 1 : -1;
+        shaftOffsetY = (shaftOffsetY + sign * shaftVel * dt + 3200) % 320;
+        shaftScroll.style.backgroundPosition = `0px ${shaftOffsetY.toFixed(1)}px`;
       }
     }
 
-    const visitByFloor = {};
-    for (const v of visits) visitByFloor[v.floor] = v;
-
-    for (let i = 0; i < maxRows - 1; i++) {
-      const y0 = topY + i * stepY;
-      const y1 = topY + (i + 1) * stepY;
-      const lit = (i + 1) < currentDepth;
-      c.save();
-      c.strokeStyle = lit ? COL_MAIN : COL_DIM;
-      c.lineWidth = (lit ? 3.2 : 1.9) * dpr;
-      c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx, y1); c.stroke();
-      c.restore();
+    // Smooth door sliding
+    const doorSpeed = phase === "closing" ? 4.4 : 2.3;
+    if (Math.abs(doorTarget - doorOpenAmount) > 0.002) {
+      doorOpenAmount += (doorTarget - doorOpenAmount) * Math.min(1, dt * doorSpeed);
+      applyDoorPositions();
     }
 
-    const rnd = mulberry32(4401 + state.run * 31);
-    const branchNodes = [];
+    // Update filmically masked boarding silhouette
+    updateCutoutAnimation(dtMs);
 
-    for (let i = 0; i < maxRows - 1; i++) {
-      const depth = i + 1;
-      const y0 = topY + i * stepY;
-      const y1 = topY + Math.min(maxRows - 1, i + 1.55) * stepY;
-      const v = visitByFloor[depth];
-      const f = fadeOf(v);
+    // Update active floor encounter
+    let passZoom = 1.0;
+    let passShiftX = 0.0;
+    if (phase === "encounter" && currentEncounter) {
+      encounterProgress += dtMs / (currentEncounter.durationMs || 7000);
+      const enc = currentEncounter;
 
-      if (i % 2 === 0 || (v && (v.kind === "helpful" || v.kind === "pleasant" || v.outcome === "rescued"))) {
-        const lx = cx - pw * (0.20 + (i % 3) * 0.055);
-        const aL = (v && (v.kind === "helpful" || v.kind === "pleasant" || v.outcome === "rescued")) ? f : 0;
-        subwayBranch(cx, y0, lx, y1, "232,168,84", aL);
-        branchNodes.push({ x: lx, y: y1, rgb: "232,168,84", a: aL });
-        if (i >= 2 && i < maxRows - 3 && rnd() < 0.65) {
-          const lx2 = Math.max(px + 20 * dpr, lx - pw * 0.10);
-          const y2 = Math.min(botY, y1 + stepY * 1.25);
-          const aL2 = aL > 0 && state.mood > 0.05 ? aL * 0.85 : 0;
-          subwayBranch(lx, y1, lx2, y2, "232,168,84", aL2);
-          branchNodes.push({ x: lx2, y: y2, rgb: "232,168,84", a: aL2 });
+      // Secret Trigger #2: Complete stillness on a quiet/liminal floor for >= 6.0s triggers rare dream clip (respecting >= 7 floor cooldown!)
+      if ((enc.kind === "liminal" || enc.kind === "pleasant") && !playerTouchedThisFloor) {
+        stillnessTimerMs += dtMs;
+        if (stillnessTimerMs >= 6000 && canTriggerDreamClip()) {
+          stillnessTimerMs = 0;
+          triggerDreamClip(1, "stillness");
         }
       }
 
-      if (i % 2 === 1 || (v && (v.kind === "liminal" || v.kind === "tricky" || v.kind === "threat_flicker" || v.kind === "threat_sprint" || v.kind === "memory_eraser"))) {
-        const isLim = (v && (v.kind === "liminal" || v.kind === "memory_eraser")) || (!v && i % 4 === 1);
-        const rx = cx + pw * (isLim ? 0.21 : 0.29);
-        const rgbR = isLim ? "96,214,212" : "225,58,52";
-        const aR = (v && (v.kind === "liminal" || v.kind === "tricky" || v.kind === "threat_flicker" || v.kind === "threat_sprint" || v.kind === "memory_eraser" || v.outcome === "caught")) ? f : 0;
-        subwayBranch(cx, y0, rx, y1, rgbR, aR);
-        branchNodes.push({ x: rx, y: y1, rgb: rgbR, a: aR });
-        if (i >= 1 && i < maxRows - 3 && rnd() < 0.7) {
-          const rx2 = Math.min(px + pw - 20 * dpr, rx + pw * 0.09);
-          const y2 = Math.min(botY, y1 + stepY * 1.3);
-          subwayBranch(rx, y1, rx2, y2, rgbR, aR);
-          branchNodes.push({ x: rx2, y: y2, rgb: rgbR, a: aR });
+      // Filmically masked boarding when rescued human crosses doorway threshold
+      if (isHumanRescueKind(enc.kind) && !humanBoarded && encounterProgress >= (enc.rescueAt || 0.56)) {
+        humanBoarded = true;
+        triggerCutoutBoarding(enc);
+      }
+
+      // Chase pursuer surges after rescued human steps in
+      if (enc.kind === "chase_rescue" && humanBoarded && !chaseSprintFired && encounterProgress >= (enc.dangerAt || 0.78)) {
+        chaseSprintFired = true;
+        window.YomiAudio.playSprintSteps(1.22, 0);
+        window.YomiAudio.setHeartbeat(132);
+      }
+
+      // Monster mid-sprint mutation distortion
+      if (enc.kind === "monster_sprint" && !mutantFlipped && encounterProgress >= (enc.mutateAt || 0.34)) {
+        mutantFlipped = true;
+        shaderMutate = 0.92;
+        window.YomiAudio.playMutationSnap();
+        flickerLayer.style.opacity = "0.75";
+        setTimeout(() => { flickerLayer.style.opacity = "0"; }, 140);
+      }
+
+      if (humanBoarded && cutoutActive) {
+        const k = clamp(cutoutElapsed / cutoutDuration, 0, 1);
+        passZoom = 1.0 + Math.sin(k * Math.PI) * 0.04;
+        passShiftX = cutoutSide * Math.sin(k * Math.PI) * 0.025;
+      }
+
+      // Encounter timeout resolution
+      if (encounterProgress >= 1) {
+        if (enc.kind === "monster_sprint" || (enc.kind === "chase_rescue" && humanBoarded)) {
+          triggerCaught();
+        } else {
+          closeDoorsAndResolve(false);
         }
       }
     }
 
-    for (const bn of branchNodes) stationDot(bn.x, bn.y, bn.rgb, bn.a, false, null);
-
-    for (let i = 0; i < maxRows; i++) {
-      const depth = i + 1;
-      const y = topY + i * stepY;
-      const isCur = depth === Math.min(currentDepth, maxRows);
-      const a = depth <= currentDepth ? 1 : 0;
-      const lbl = depth === maxRows ? "B?" : (depth === 1 || depth === currentDepth || depth % 3 === 0 ? "B" + depth : null);
-      stationDot(cx, y, "215,224,220", a, isCur, lbl);
+    // Drive real-time WebGL 2.5D Depth-Anything-V2-Small parallax shader
+    if (window.YomiDepth) {
+      window.YomiDepth.setMotion({
+        yaw: yaw / 90,
+        pitch: pitch * 0.15,
+        zoom: passZoom,
+        shiftX: passShiftX,
+      });
+      window.YomiDepth.setEffect({
+        blackout: shaderBlackout,
+        mutate: shaderMutate,
+        depthStrength: activeTravelDir === "up" ? 0.032 : 0.028,
+      });
     }
 
-    c.fillStyle = "rgba(255, 65, 58, 0.45)";
-    c.beginPath();
-    c.moveTo(cx - 6 * dpr, botY + 12 * dpr);
-    c.lineTo(cx + 6 * dpr, botY + 12 * dpr);
-    c.lineTo(cx, botY + 21 * dpr);
-    c.closePath();
-    c.fill();
-
-    const gg = c.createLinearGradient(px, py, px + pw * 0.85, py + ph * 0.55);
-    gg.addColorStop(0, "rgba(215, 232, 228, 0.09)");
-    gg.addColorStop(0.35, "rgba(215, 232, 228, 0.02)");
-    gg.addColorStop(1, "rgba(180, 200, 198, 0.05)");
-    c.fillStyle = gg;
-    c.fillRect(px, py, pw, ph);
-
-    const vg = c.createRadialGradient(W / 2, H * 0.45, W * 0.25, W / 2, H * 0.5, H * 0.72);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.62)");
-    c.fillStyle = vg;
-    c.fillRect(0, 0, W, H);
+    requestAnimationFrame(tick);
   }
 
-  window.addEventListener("resize", syncCabinGeometry);
-  elevatorFrame.addEventListener("load", () => { mapDirty = true; drawFloorMapIfDirty(); });
-  mapCanvas.addEventListener("contextlost", (e) => { e.preventDefault(); });
-  mapCanvas.addEventListener("contextrestored", () => { mapDirty = true; drawFloorMapIfDirty(); });
-
-
-  // Debug/QA Hooks for automated v1.1 verification
-  window.__yomiDebug = {
-    getState: () => ({
-      phase,
-      yaw,
-      yawTarget,
-      doorOpenAmount,
-      encounterProgress,
-      humanBoarded,
-      cutoutStanding,
-      cutoutVisible: boardingWrap.classList.contains("active"),
-      shaftActive: shaftScroll.classList.contains("active"),
-      jumpscareVisible: !jumpscareLayer.classList.contains("hidden"),
-      totalCloseTaps,
-      tapsDone,
-      lastOutcome,
-      litRescueLeds: rescueLeds.filter((l) => l.classList.contains("lit")).length,
-      state,
-    }),
-    setYaw: (deg) => {
-      yaw = clamp(deg, -92, 92);
-      yawTarget = yaw;
-      stage.style.setProperty("--yaw", yaw.toFixed(2) + "deg");
-      syncTouchOverlay();
-    },
-    resetTapCount: () => { totalCloseTaps = 0; },
-    forceEncounter: (id, openAmt = 1, displayLbl = null) => {
+  // Clean Debug & QA Inspection API
+  window.__YOMI_DEBUG = {
+    getState: () => Object.assign({ phase, activeTravelDir, yaw, doorOpenAmount, humanBoarded, canTriggerDreamClip: canTriggerDreamClip() }, state),
+    getEncounters: () => ENCOUNTERS.map((e) => ({ id: e.id, kind: e.kind, video: e.video, depth: e.depth, upperOnly: Boolean(e.upperOnly) })),
+    setYaw: (deg) => { yaw = deg; yawTarget = deg; syncTouchOverlay(); if (deg < -40) { mapDirty = true; drawFloorMapIfDirty(); } },
+    pressFloorBtn: (idx) => handleFloorBtnPress(idx),
+    pressCloseBtn: () => handleClosePress(),
+    forceEncounter: (id, openAmt = 1, displayLbl = null, dir = "down") => {
       const enc = ENCOUNTERS.find((e) => e.id === id);
       if (!enc) return false;
+      turnGen++;
       titleScreen.classList.add("hidden");
       dreamScreen.classList.add("hidden");
       jumpscareLayer.classList.add("hidden");
       shaftScroll.classList.remove("active");
-      shaftVeil.classList.remove("active");
+      shaftScrollH.classList.remove("active");
       clearCutoutImmediate();
+      activeTravelDir = dir;
+      state.upperDepth = enc.upperOnly ? 1 : 0;
+      if (enc.upperOnly) state.upperUnlocked = true;
       currentEncounter = Object.assign({}, enc);
       currentEncounter._effectiveMode = enc.closeMode || "normal";
-      tapsNeeded = currentEncounter._effectiveMode === "jammed" ? 12 : 1;
+      tapsNeeded = currentEncounter._effectiveMode === "jammed" ? 7 : 1;
       tapsDone = 0;
       powerDown = false;
       humanBoarded = false;
-      chaseSprintFired = false;
-      mutantFlipped = false;
       applySceneMedia(currentEncounter);
       phase = "encounter";
       encounterProgress = 0.22;
       doorOpenAmount = openAmt;
       doorTarget = openAmt;
       applyDoorPositions();
-      ledFloor.textContent = displayLbl || state.displayFloor || "B13";
+      ledPanel.classList.toggle("upward", dir === "up");
+      ledPanel.classList.toggle("lateral", dir === "left" || dir === "right");
+      ledArrow.textContent = dir === "up" ? "▲" : dir === "left" ? "◀" : dir === "right" ? "▶" : "▼";
+      ledFloor.textContent = displayLbl || (enc.upperOnly ? "1F" : state.displayFloor || "B13");
       updateElevatorSkin();
       updateCloseGlow();
       updateRescueLeds();
+      updateFloorButtonGlows();
       syncTouchOverlay();
       return true;
     },
     triggerCutoutNow: () => {
       if (!currentEncounter) return;
       humanBoarded = true;
-      state.rescued = (state.rescued || 0) + 1;
+      state.rescueStreak = Math.min(3, (state.rescueStreak || 0) + 1);
       updateRescueLeds();
       triggerCutoutBoarding(currentEncounter);
+      cutoutElapsed = 520; // Mid-glide beside player for crisp visual inspection
+      updateCutoutAnimation(16);
     },
-    forceDescentDemo: () => {
+    forceTravelDemo: (dir = "down", label = "B13") => {
+      turnGen++;
       titleScreen.classList.add("hidden");
       jumpscareLayer.classList.add("hidden");
       clearCutoutImmediate();
       phase = "descending";
+      activeTravelDir = dir;
       doorOpenAmount = 0;
       doorTarget = 0;
       applyDoorPositions();
-      shaftScroll.classList.add("active");
-      glassMarks.classList.add("visible");
-      ledFloor.textContent = "B13";
+      const isLat = dir === "left" || dir === "right";
+      shaftScroll.classList.toggle("active", !isLat);
+      shaftScrollH.classList.toggle("active", isLat);
+      ledPanel.classList.toggle("upward", dir === "up");
+      ledPanel.classList.toggle("lateral", isLat);
+      ledArrow.textContent = dir === "up" ? "▲" : dir === "left" ? "◀" : dir === "right" ? "▶" : "▼";
+      ledFloor.textContent = label;
       syncTouchOverlay();
+    },
+    seedSpiderwebDemo: () => {
+      state.run = 3;
+      state.floor = 12;
+      state.totalFloors = 24;
+      state.ring = 2;
+      state.strand = 2;
+      state.upperUnlocked = true;
+      state.upperDepth = 0;
+      state.rescueStreak = 3;
+      state.displayFloor = "B13";
+      state.visits = [
+        { ring: 0, strand: 0, upperDepth: 0, label: "B1", dir: "down", outcome: "start", link: null },
+        { ring: 1, strand: 0, upperDepth: 0, label: "B3", dir: "down", outcome: "rescued", link: null },
+        { ring: 1, strand: 1, upperDepth: 0, label: "B5", dir: "right", outcome: "rescued", link: "lateral" },
+        { ring: 2, strand: 1, upperDepth: 0, label: "B7", dir: "down", outcome: "allowed", link: null },
+        { ring: 3, strand: 3, upperDepth: 0, label: "B13", dir: "right", outcome: "locked_out", link: "lateral" },
+        { ring: 4, strand: 4, upperDepth: 0, label: "B24", dir: "down", outcome: "caught", link: "lateral" },
+        { ring: 2, strand: 6, upperDepth: 0, label: "B7", dir: "left", outcome: "rescued", link: "lateral" },
+        { ring: 1, strand: 7, upperDepth: 0, label: "B3", dir: "right", outcome: "rescued", link: "lateral" },
+        { ring: 0, strand: 0, upperDepth: 1, label: "1F", dir: "up", outcome: "dreamcore_calm", link: "upper" },
+        { ring: 2, strand: 2, upperDepth: 0, label: "B13", dir: "down", outcome: "rescued", link: null },
+      ];
+      mapDirty = true;
+      drawFloorMapIfDirty();
+      saveState();
+    },
+    testDreamClipCooldown: () => {
+      state.totalFloors = 10;
+      state.lastDreamClipFloor = -99;
+      const first = triggerDreamClip(0, "qa_test");
+      const immediate = triggerDreamClip(1, "qa_test_blocked");
+      state.totalFloors = 16; // +6 floors -> still blocked!
+      const atSix = triggerDreamClip(1, "qa_test_6");
+      state.totalFloors = 17; // +7 floors -> allowed!
+      const atSeven = triggerDreamClip(1, "qa_test_7");
+      return { first, immediate, atSix, atSeven };
     },
     triggerJumpscareDemo: () => {
       state.protection = 0;
@@ -1771,6 +1927,7 @@
 
   syncCabinGeometry();
   updateRescueLeds();
+  updateFloorButtonGlows();
   applyDoorPositions();
   syncTouchOverlay();
   requestAnimationFrame(tick);

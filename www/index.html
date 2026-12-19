@@ -14,15 +14,19 @@
       <!-- Durchgehende fotorealistische 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
       <div id="cabin-viewport" class="cabin-viewport">
         <div id="cabin-rig" class="cabin-rig">
-          <!-- FRONTWAND: Sichtbare Schacht-Abwärtsfahrt, 2.5D-Tiefen-Korridor, Cutout-Einstieg, Glas-Türen, LED, Metall-Bedienfeld -->
+          <!-- FRONTWAND: 4-Richtungs-Schacht (▼ ▲ ◀ ▶), 100% 480p-Video-Korridore + 2.5D-Tiefe, kaschierter Einstieg, Türen, LED, normales japanisches Bedienfeld -->
           <div id="wall-front" class="cabin-wall wall-front">
             <div id="corridor-wrap" class="corridor-wrap">
-              <img id="scene-img" class="scene-media" src="assets/scene_wheelchair_empty.png" alt="" draggable="false" />
-              <video id="scene-video" class="scene-video hidden" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" muted playsinline preload="auto"></video>
+              <video id="scene-video" class="scene-video" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" muted playsinline preload="auto"></video>
+              <video id="scene-video-preload" class="scene-video-preload" muted playsinline preload="auto" aria-hidden="true"></video>
               <canvas id="corridor-webgl" class="corridor-webgl" aria-hidden="true"></canvas>
+              <div id="grey-silhouette" class="grey-silhouette" aria-hidden="true">
+                <img src="assets/cutouts/cutout_oldman.png" alt="" draggable="false" />
+              </div>
               <div id="corridor-tint" class="corridor-tint"></div>
-              <!-- Fotorealistischer vorbeirasender Fahrstuhlschacht während der Abwärtsfahrt (sichtbar durch die Türfenster!) -->
+              <!-- Fotorealistischer vorbeirasender Fahrstuhlschacht: vertikal (▼ / ▲) & horizontal surreal (◀ / ▶) -->
               <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
+              <div id="shaft-scroll-h" class="shaft-scroll-h" aria-hidden="true"></div>
               <div id="shaft-veil" class="shaft-veil"></div>
             </div>
 
@@ -30,14 +34,14 @@
               <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
               <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
               <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
-              <!-- Verbleibender schmutziger Handabdruck / Glasriss nach Monster-Schlag ans Fenster -->
               <div id="glass-marks" class="glass-marks" aria-hidden="true"></div>
             </div>
 
-            <!-- Freigestellter Mensch-Cutout tritt über Schwelle direkt neben dich (1-2 s) und gleitet hinter dich! -->
+            <!-- Filmisch kaschierter Einstieg: dunkles Kabinenlicht, Türschatten-Maske, 150ms Neon-Dip -->
             <div id="boarding-cutout-wrap" class="boarding-cutout-wrap" aria-hidden="true">
               <img id="boarding-cutout" class="boarding-cutout" src="" alt="" draggable="false" />
             </div>
+            <div id="threshold-flicker" class="threshold-flicker" aria-hidden="true"></div>
 
             <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
             <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
@@ -55,12 +59,22 @@
               <span class="rescue-led" data-idx="2"></span>
             </div>
 
+            <!-- Subtiles physisches Glimmen auf den 6 normalen Metall-Etagenknöpfen (layout.json) -->
+            <div id="panel-floor-glows" class="panel-floor-glows" aria-hidden="true">
+              <span class="panel-floor-glow" data-idx="0" style="left:81.81%;top:32.58%;"></span>
+              <span class="panel-floor-glow" data-idx="1" style="left:86.67%;top:32.58%;"></span>
+              <span class="panel-floor-glow" data-idx="2" style="left:81.81%;top:37.50%;"></span>
+              <span class="panel-floor-glow" data-idx="3" style="left:86.67%;top:37.50%;"></span>
+              <span class="panel-floor-glow" data-idx="4" style="left:81.81%;top:42.42%;"></span>
+              <span class="panel-floor-glow" data-idx="5" style="left:86.67%;top:42.42%;"></span>
+            </div>
+
             <div id="panel-close-glow" class="panel-glow locked" aria-hidden="true"></div>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- LINKE WAND: 60-FPS vorgerenderte U-Bahn-Traumkarte + GPU-animierter Punkt -->
+          <!-- LINKE WAND: Radial verzweigtes japanisches Etagen-Spinnennetz (60 FPS, Software-2D, dunkel in Stahlwand) -->
           <div id="wall-left" class="cabin-wall wall-left">
             <canvas id="map-canvas" class="map-canvas"></canvas>
             <div id="map-cur-dot" class="map-cur-dot" aria-hidden="true"></div>
@@ -72,7 +86,7 @@
           <div id="wall-right" class="cabin-wall wall-right">
             <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
             <div id="mirror-anomaly" class="mirror-anomaly" aria-hidden="true">
-              <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/scene_grey_figure.png" alt="" draggable="false" />
+              <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/cutouts/cutout_oldman.png" alt="" draggable="false" />
             </div>
             <div id="lever-visual-alert" class="lever-visual-alert" aria-hidden="true"></div>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
@@ -85,21 +99,24 @@
         </div>
       </div>
 
-      <!-- 100 % zuverlässige 2D-Screen-Space Touch-Zonen (außerhalb von CSS-3D, niemals von Wisch-Gesten geschluckt!) -->
+      <!-- 100 % zuverlässige 2D-Screen-Space Touch-Zonen (exakt auf die 6 normalen Metall-Etagenknöpfe & Tür-Taster) -->
       <div id="touch-overlay" class="touch-overlay">
         <button id="hit2d-close" class="hit2d hit2d-close" type="button" aria-label="Tür schließen"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="1" style="left:82%;top:31%;" aria-label="Etagenknopf"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="2" style="left:89%;top:31%;" aria-label="Etagenknopf"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="3" style="left:82%;top:37%;" aria-label="Etagenknopf"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="4" style="left:89%;top:37%;" aria-label="Etagenknopf"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="5" style="left:82%;top:43%;" aria-label="Etagenknopf"></button>
-        <button class="hit2d hit2d-floor" type="button" data-floor="6" style="left:89%;top:43%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="0" style="left:81.8%;top:32.6%;" aria-label="B1"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="1" style="left:88.2%;top:32.6%;" aria-label="B2"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="2" style="left:81.8%;top:37.5%;" aria-label="B3"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="3" style="left:88.2%;top:37.5%;" aria-label="B4"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="4" style="left:81.8%;top:42.4%;" aria-label="B5"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="5" style="left:88.2%;top:42.4%;" aria-label="B6"></button>
         <button id="hit2d-lever" class="hit2d hit2d-lever hidden" type="button" aria-label="Not-Hebel"></button>
         <button id="hit2d-mirror" class="hit2d hit2d-mirror hidden" type="button" aria-label="Spiegel"></button>
       </div>
 
       <!-- Pulsierendes rotes Notlicht bei Stromausfall -->
       <div id="emergency-red" class="emergency-red" aria-hidden="true"></div>
+
+      <!-- Farbige Traum-Link-Blitze bei Zustands-/Strang-Wechseln -->
+      <div id="link-flash" class="link-flash" aria-hidden="true"></div>
 
       <!-- Augenwinkel-Schatten, Flashback, seltener 480p-Traum-Blitz -->
       <div id="peripheral-shadow" class="peripheral-shadow" aria-hidden="true"></div>
@@ -130,12 +147,12 @@
       <div class="jumpscare-strobe"></div>
     </div>
 
-    <!-- Kryptische Traum-Skala zwischen endlosen Fahrten (kein Game Over) -->
+    <!-- Kryptisches Traum-Spinnennetz zwischen endlosen Fahrten (kein Game Over) -->
     <div id="dream-screen" class="overlay dream-screen hidden">
       <div class="dream-inner">
         <div id="dream-run" class="dream-run">FAHRT 02</div>
         <canvas id="dream-canvas" width="260" height="260"></canvas>
-        <div id="dream-code" class="dream-code">S50 · M50 · L10</div>
+        <div id="dream-code" class="dream-code">A1 · B1 · 静</div>
       </div>
     </div>
   </div>

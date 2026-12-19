@@ -1002,3 +1002,239 @@ video.video-ready {
 .lever-visual-alert.alert {
 /* Hotfix 1.1: linke Wand nie weiss – dunkler Stahl unter der Karte */
 .map-canvas { background: #0b0e0f url("assets/cabin_metal.jpg") center/cover; }
+
+
+
+}
+/* ========== YOMI v2.0 — 4-Direction Shaft, Dreamcore, Cinematic Boarding & Spiderweb ========== */
+.scene-video-preload {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  left: -9999px;
+}
+
+.stage[data-skin="dreamcore"] .corridor-wrap {
+  filter: contrast(1.04) saturate(1.06) brightness(1.12);
+}
+.stage[data-skin="dreamcore"] .elevator-frame {
+  filter: brightness(1.08) contrast(0.98) hue-rotate(8deg);
+}
+
+/* Cold luminous white-cyan LED when ascending into Liminal Dreamcore Space (▲) */
+.led-panel.upward .led-arrow,
+.led-panel.upward .led-floor {
+  color: #b8f6ff !important;
+  text-shadow: 0 0 10px rgba(155, 240, 255, 0.92), 0 0 22px rgba(110, 215, 255, 0.55) !important;
+}
+/* Surreal eerie amber-green LED pulse when sliding laterally (◀ / ▶) */
+.led-panel.lateral .led-arrow,
+.led-panel.lateral .led-floor {
+  color: #ffcf72 !important;
+  text-shadow: 0 0 10px rgba(255, 195, 88, 0.85), 0 0 18px rgba(255, 145, 40, 0.45) !important;
+}
+
+/* Horizontal surreal shaft travel layer (◀ / ▶) visible behind both door glass windows */
+.shaft-scroll-h {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  background-color: #060809;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(5, 7, 8, 0.94) 0px,
+      rgba(5, 7, 8, 0.94) 48px,
+      rgba(34, 42, 44, 0.78) 48px,
+      rgba(58, 68, 70, 0.58) 58px,
+      rgba(14, 18, 20, 0.88) 64px,
+      rgba(14, 18, 20, 0.88) 128px,
+      rgba(180, 218, 212, 0.36) 132px,
+      rgba(180, 218, 212, 0.08) 144px,
+      rgba(6, 8, 9, 0.95) 152px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 38px,
+      rgba(0, 0, 0, 0.46) 38px,
+      rgba(0, 0, 0, 0.46) 44px
+    ),
+    url("assets/shaft_wall.jpg");
+  background-size: 300px 100%, 100% 90px, 260px 100%;
+  background-repeat: repeat-x, repeat-y, repeat-x;
+  transition: opacity 0.22s ease;
+}
+.shaft-scroll-h.active {
+  opacity: 1;
+}
+
+/* Subtle lateral jolt when elevator suddenly slides sideways */
+@keyframes cabinJoltLeft {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  65% { transform: translateX(3px); }
+  100% { transform: translateX(0); }
+}
+@keyframes cabinJoltRight {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(7px); }
+  65% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+.stage.jolt-left .cabin-viewport { animation: cabinJoltLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.stage.jolt-right .cabin-viewport { animation: cabinJoltRight 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Ego camera subtle recoil when a rescued person brushes past the doorway threshold */
+@keyframes egoRecoilLeft {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  35% { transform: scale(0.978) translate3d(7px, 2px, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+@keyframes egoRecoilRight {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  35% { transform: scale(0.978) translate3d(-7px, 2px, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+.stage.recoil-left .cabin-viewport { animation: egoRecoilLeft 0.72s ease-out; }
+.stage.recoil-right .cabin-viewport { animation: egoRecoilRight 0.72s ease-out; }
+
+/* 150ms doorway neon flicker / luminance dip to filmically mask video -> boarding transition */
+.threshold-flicker {
+  position: absolute;
+  left: 18%;
+  top: 14%;
+  width: 64%;
+  height: 76%;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 44%, rgba(16, 20, 22, 0.72) 0%, rgba(2, 3, 4, 0.96) 76%);
+  transition: opacity 0.05s linear;
+}
+.threshold-flicker.dip {
+  opacity: 0.88;
+}
+
+/* Filmically integrated dark-cabin silhouette boarding cutout (NO bright pasted 2D sticker!) */
+.boarding-cutout-wrap {
+  filter: drop-shadow(0 0 22px rgba(0, 0, 0, 0.96));
+}
+.boarding-cutout {
+  filter: brightness(0.42) contrast(1.24) saturate(0.52) blur(0.45px) !important;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.96) 58%, rgba(0,0,0,0.45) 84%, rgba(0,0,0,0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.96) 58%, rgba(0,0,0,0.45) 84%, rgba(0,0,0,0) 100%);
+}
+
+/* Rare silent monochrome grey silhouette standing inside living liminal video corridor */
+.grey-silhouette {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.4s ease;
+}
+.grey-silhouette.visible {
+  opacity: 0.88;
+}
+.grey-silhouette img {
+  height: 76%;
+  width: auto;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.52) contrast(1.35) blur(0.6px);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.85) 75%, rgba(0,0,0,0) 100%);
+}
+
+/* Subtle realistic amber/cyan rim LED glow on the 6 normal physical round metal floor buttons */
+.panel-floor-glows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+.panel-floor-glow {
+  position: absolute;
+  width: 3.9%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 194, 112, 0);
+  box-shadow: 0 0 0 rgba(255, 178, 86, 0);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+.panel-floor-glow.lit {
+  border-color: rgba(255, 206, 134, 0.92);
+  background-color: rgba(255, 186, 98, 0.24);
+  box-shadow: 0 0 10px rgba(255, 176, 80, 0.85), inset 0 0 5px rgba(255, 224, 168, 0.55);
+}
+.panel-floor-glow.lit-up {
+  border-color: rgba(162, 242, 255, 0.95);
+  background-color: rgba(140, 232, 255, 0.26);
+  box-shadow: 0 0 12px rgba(130, 228, 255, 0.88), inset 0 0 5px rgba(210, 250, 255, 0.6);
+}
+
+/* Colored Dream Link transition flashes (upper cyan, crimson plunge, green/black lateral, rose rare) */
+.link-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 16;
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.12s ease;
+}
+.link-flash.upper { background: radial-gradient(circle, rgba(190, 245, 255, 0.72) 0%, rgba(90, 175, 225, 0.48) 100%); opacity: 0.82; }
+.link-flash.crimson { background: radial-gradient(circle, rgba(190, 24, 28, 0.72) 0%, rgba(65, 5, 8, 0.65) 100%); opacity: 0.84; }
+.link-flash.lateral { background: radial-gradient(circle, rgba(95, 175, 118, 0.46) 0%, rgba(8, 18, 12, 0.78) 100%); opacity: 0.76; }
+.link-flash.rose { background: radial-gradient(circle, rgba(255, 186, 212, 0.68) 0%, rgba(168, 92, 132, 0.45) 100%); opacity: 0.82; }
+
+/* Mirror anomaly desaturated reflection */
+.mirror-anomaly-img {
+  filter: grayscale(1) brightness(0.45) contrast(1.4) blur(0.8px);
+}
+
+/* YOMI v2.0.1 visual polish: crisp cyan ▲ LED, amber ◀/▶ LED, brighter horizontal shaft beams */
+#led-panel.upward,
+#led-panel.upward #led-arrow,
+#led-panel.upward #led-floor {
+  color: #b8f8ff !important;
+  text-shadow: 0 0 12px rgba(150, 244, 255, 0.98), 0 0 24px rgba(95, 215, 255, 0.65) !important;
+}
+#led-panel.lateral,
+#led-panel.lateral #led-arrow,
+#led-panel.lateral #led-floor {
+  color: #ffd37a !important;
+  text-shadow: 0 0 12px rgba(255, 200, 92, 0.92), 0 0 22px rgba(255, 145, 45, 0.55) !important;
+}
+.shaft-scroll-h {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(6, 9, 10, 0.90) 0px,
+      rgba(6, 9, 10, 0.90) 34px,
+      rgba(64, 78, 82, 0.85) 34px,
+      rgba(104, 120, 124, 0.72) 48px,
+      rgba(18, 24, 26, 0.84) 56px,
+      rgba(18, 24, 26, 0.84) 110px,
+      rgba(205, 242, 238, 0.72) 114px,
+      rgba(180, 224, 218, 0.22) 128px,
+      rgba(8, 10, 12, 0.92) 138px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 34px,
+      rgba(0, 0, 0, 0.50) 34px,
+      rgba(0, 0, 0, 0.50) 40px
+    ),
+    url("assets/shaft_wall.jpg") !important;
+}

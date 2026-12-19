@@ -8,7 +8,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
-import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -43,7 +42,8 @@ public class MainActivity extends Activity {
     return "application/octet-stream";
   }
 
-  WebResourceResponse serve(Uri u) {
+  WebResourceResponse serve(WebResourceRequest req) {
+    Uri u = req.getUrl();
     String path = u.getPath();
     if (!HOST.equals(u.getHost()) || path == null || !path.startsWith("/www/") || path.contains("..")) return null;
     String a = path.substring(1);
@@ -61,7 +61,37 @@ public class MainActivity extends Activity {
       while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
       in.close();
       byte[] data = bo.toByteArray();
-      h.put("Content-Length", String.valueOf(data.length));
+      int total = data.length;
+
+      // Proper HTTP 206 Partial Content Range support for Android WebView <video> looping & seeking
+      String range = null;
+      Map<String, String> reqHeaders = req.getRequestHeaders();
+      if (reqHeaders != null) {
+        for (Map.Entry<String, String> entry : reqHeaders.entrySet()) {
+          if ("range".equalsIgnoreCase(entry.getKey())) {
+            range = entry.getValue();
+            break;
+          }
+        }
+      }
+      if (range != null && range.startsWith("bytes=") && total > 0) {
+        String spec = range.substring(6).split(",")[0].trim();
+        int dash = spec.indexOf('-');
+        int start = 0;
+        int end = total - 1;
+        if (dash >= 0) {
+          String sStart = spec.substring(0, dash).trim();
+          String sEnd = spec.substring(dash + 1).trim();
+          if (sStart.length() > 0) start = Math.max(0, Math.min(total - 1, Integer.parseInt(sStart)));
+          if (sEnd.length() > 0) end = Math.max(start, Math.min(total - 1, Integer.parseInt(sEnd)));
+        }
+        int len = Math.max(0, end - start + 1);
+        h.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+        h.put("Content-Length", String.valueOf(len));
+        return new WebResourceResponse(m, enc, 206, "Partial Content", h, new ByteArrayInputStream(data, start, len));
+      }
+
+      h.put("Content-Length", String.valueOf(total));
       return new WebResourceResponse(m, enc, 200, "OK", h, new ByteArrayInputStream(data));
     } catch (Exception e) {
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
@@ -85,7 +115,7 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(true);
     s.setMediaPlaybackRequiresUserGesture(false);
 
-    // 100% eliminates Android WebView's 1ms default grey play-icon video poster!
+    // 100% eliminates Android WebView's 1ms default grey play-icon video poster
     web.setWebChromeClient(new WebChromeClient() {
       @Override public Bitmap getDefaultVideoPoster() {
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
@@ -93,52 +123,23 @@ public class MainActivity extends Activity {
     });
 
     web.setWebViewClient(new WebViewClient() {
-      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serve(r.getUrl()); }
-      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serve(r); }
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
     });
     setContentView(web);
     hideBars();
-    if (b != null) web.restoreState(b); else web.loadUrl(START);
+    web.loadUrl(START);
   }
 
   void hideBars() {
-    web.setSystemUiVisibility(
-      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-      | View.SYSTEM_UI_FLAG_FULLSCREEN
-      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-    );
+    getWindow().getDecorView().setSystemUiVisibility(
+      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN |
+      View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+      View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
   }
 
-  @Override public void onWindowFocusChanged(boolean f) {
-    super.onWindowFocusChanged(f);
-    if (f) hideBars();
-  }
-
-  @Override protected void onPause() {
-    super.onPause();
-    web.evaluateJavascript("window.saveGame&&saveGame();window.YomiAudio&&YomiAudio.pauseAll();", null);
-    web.onPause();
-  }
-
-  @Override protected void onResume() {
-    super.onResume();
-    web.onResume();
-    web.evaluateJavascript("window.YomiAudio&&YomiAudio.resumeAll();", null);
-  }
-
-  @Override protected void onSaveInstanceState(Bundle o) {
-    super.onSaveInstanceState(o);
-    web.saveState(o);
-  }
-
-  @Override public void onBackPressed() {
-    web.evaluateJavascript("window.goBack&&window.goBack()", new ValueCallback<String>() {
-      public void onReceiveValue(String v) {
-        if (!"true".equals(v)) finish();
-      }
-    });
-  }
+  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
+  @Override protected void onPause() { super.onPause(); if (web != null) web.evaluateJavascript("window.YomiAudio && window.YomiAudio.pauseAll()", null); }
+  @Override protected void onResume() { super.onResume(); hideBars(); if (web != null) web.evaluateJavascript("window.YomiAudio && window.YomiAudio.resumeAll()", null); }
+  @Override public void onBackPressed() { }
 }

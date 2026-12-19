@@ -176,8 +176,15 @@
   }
 
   function setMotion(px, py) {
-    motion.px = px;
-    motion.py = py;
+    if (px && typeof px === "object") {
+      motion.px = Number.isFinite(px.yaw) ? px.yaw : (Number.isFinite(px.px) ? px.px : 0);
+      motion.py = Number.isFinite(px.pitch) ? px.pitch : (Number.isFinite(px.py) ? px.py : 0);
+      if (Number.isFinite(px.zoom)) motion.zoom = px.zoom;
+      if (Number.isFinite(px.shiftX)) motion.shiftX = px.shiftX;
+    } else {
+      motion.px = Number.isFinite(px) ? px : 0;
+      motion.py = Number.isFinite(py) ? py : 0;
+    }
   }
 
   function setEffect(opts) {
@@ -187,6 +194,7 @@
     if (opts.blackout !== undefined) motion.blackout = opts.blackout;
     if (opts.mutate !== undefined) motion.mutate = opts.mutate;
     if (opts.strength !== undefined) motion.strength = opts.strength;
+    if (opts.depthStrength !== undefined) motion.strength = opts.depthStrength;
   }
 
   function render(ts) {

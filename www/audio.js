@@ -727,11 +727,73 @@ window.YomiAudio = (function () {
   }
 
   // Silence-first! Only subtle momentary room air on liminal/pleasant; NO constant dread drone carpet!
+  
+  function playLateralRail(dir) {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    const pan = makePanner(dir === "left" ? -0.55 : 0.55);
+    const osc = c.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(92, t);
+    osc.frequency.exponentialRampToValueAtTime(62, t + 1.4);
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(240, t);
+    bp.Q.setValueAtTime(4.2, t);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.16, t + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
+    osc.connect(bp); bp.connect(g); g.connect(pan); pan.connect(cabinBus);
+    osc.start(t); osc.stop(t + 1.6);
+  }
+
+  function playDreamcoreChime() {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    [523.25, 659.25, 987.77].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t + i * 0.22);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t + i * 0.22);
+      g.gain.linearRampToValueAtTime(0.085, t + i * 0.22 + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.22 + 3.2);
+      osc.connect(g); g.connect(corridorBus);
+      osc.start(t + i * 0.22); osc.stop(t + i * 0.22 + 3.3);
+    });
+  }
+
+  function playLinkPulse(tone) {
+    const c = ensure();
+    if (!c || paused) return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    osc.type = "triangle";
+    const base = tone === "upper" ? 310 : tone === "crimson" ? 68 : tone === "rose" ? 440 : 128;
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.72, t + 0.42);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.14, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    osc.connect(g); g.connect(cabinBus);
+    osc.start(t); osc.stop(t + 0.46);
+  }
+
   function setAmbience(type) {
     const c = ensure();
     if (!c) return;
     stopAmbience();
-    if (type === "pleasant") {
+    if (type === "dreamcore") {
+      playDreamcoreChime();
+      if (buffers.liminal_hall) {
+        const l = playSample("liminal_hall", { bus: "corridor", loop: false, gain: 0.14, rate: 1.12, duration: 4.5 });
+        if (l) { liminalSrc = l.src; liminalGain = l.gain; }
+      }
+    } else if (type === "pleasant") {
       playBriefPsychoMusic(5200);
     } else if (type === "liminal" && buffers.liminal_hall) {
       const l = playSample("liminal_hall", { bus: "corridor", loop: false, gain: 0.22, rate: 0.96, duration: 3.5 });
@@ -813,6 +875,9 @@ window.YomiAudio = (function () {
     playWhisperGlass,
     playFlickerSnap,
     playThud,
+    playLateralRail,
+    playDreamcoreChime,
+    playLinkPulse,
     setAmbience,
     stopAmbience,
     deadSilence,
