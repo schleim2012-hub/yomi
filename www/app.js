@@ -1732,15 +1732,15 @@
     { code: "D", kanji: "歪", color: "#9e82d4" },
   ];
   const TIER_LABELS = ["B1", "B3", "B7", "B13", "B24", "B44", "B?"];
-  // Architectural cross-tunnels connecting shafts (horizontal & diagonal transfer corridors for ◀ / ▶ travel)
+  // Strictly horizontal 90-degree architectural cross-tunnels connecting adjacent shafts (for surreal ◀ / ▶ travel)
   const CROSS_TUNNELS = [
     { s0: 0, t0: 1, s1: 1, t1: 1 },
-    { s0: 1, t0: 1, s1: 2, t1: 2 },
+    { s0: 1, t0: 2, s1: 2, t1: 2 },
     { s0: 2, t0: 2, s1: 3, t1: 2 },
     { s0: 0, t0: 3, s1: 1, t1: 3 },
     { s0: 1, t0: 3, s1: 2, t1: 3 },
-    { s0: 2, t0: 4, s1: 3, t1: 3 },
-    { s0: 0, t0: 4, s1: 1, t1: 5 },
+    { s0: 2, t0: 4, s1: 3, t1: 4 },
+    { s0: 0, t0: 5, s1: 1, t1: 5 },
     { s0: 1, t0: 5, s1: 2, t1: 5 },
     { s0: 2, t0: 5, s1: 3, t1: 5 },
     { s0: 0, t0: 6, s1: 3, t1: 6 },
@@ -1843,14 +1843,16 @@
     c.lineWidth = 1.1 * dpr;
     c.strokeRect(px + pw * 0.14, py + ph * 0.075, pw * 0.72, ph * 0.165);
 
-    // Feeder lines from Shaft A & B up into the secret vertical shaft
+    // Strictly 90-degree orthogonal B1 collector bus + vertical riser up into ▲ 1F -> ▲ 2F -> ▲ ∞
+    const busY = topTierY - 0.028 * ph;
     c.strokeStyle = upOpen ? "rgba(155, 242, 255, 0.68)" : "rgba(118, 136, 138, 0.18)";
     c.lineWidth = (upOpen ? 2.2 : 1.1) * dpr;
     c.setLineDash(upOpen ? [] : [4 * dpr, 4 * dpr]);
     c.beginPath();
-    c.moveTo(sx(0), topTierY); c.lineTo(upX, topTierY - 0.065 * ph);
-    c.moveTo(sx(1), topTierY); c.lineTo(upX, topTierY - 0.065 * ph);
-    c.moveTo(upX, topTierY - 0.065 * ph); c.lineTo(upX, topTierY - 0.175 * ph);
+    c.moveTo(sx(0), topTierY); c.lineTo(sx(0), busY); c.lineTo(sx(3), busY); c.lineTo(sx(3), topTierY);
+    c.moveTo(sx(1), topTierY); c.lineTo(sx(1), busY);
+    c.moveTo(sx(2), topTierY); c.lineTo(sx(2), busY);
+    c.moveTo(upX, busY); c.lineTo(upX, topTierY - 0.175 * ph);
     c.stroke();
     c.setLineDash([]);
 
@@ -1955,7 +1957,19 @@
         c.lineTo(p1.x, p1.y);
         c.strokeStyle = `rgba(255, 204, 108, ${alpha.toFixed(2)})`;
       } else if (v1.upperDepth > 0 || v0.upperDepth > 0) {
-        c.lineTo(p1.x, p1.y);
+        // Strictly 90-degree orthogonal routing via vertical shaft -> B1 collector rail -> vertical ▲ riser!
+        const busY = topTierY - 0.028 * ph;
+        if (v0.upperDepth > 0 && v1.upperDepth > 0) {
+          c.lineTo(p1.x, p1.y);
+        } else if (v1.upperDepth > 0) {
+          c.lineTo(p0.x, busY);
+          c.lineTo(p1.x, busY);
+          c.lineTo(p1.x, p1.y);
+        } else {
+          c.lineTo(p0.x, busY);
+          c.lineTo(p1.x, busY);
+          c.lineTo(p1.x, p1.y);
+        }
         c.strokeStyle = `rgba(155, 244, 255, ${alpha.toFixed(2)})`;
       } else if (v1.outcome === "caught" || v1.outcome === "locked_out") {
         c.lineTo(p1.x, p1.y);

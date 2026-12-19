@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd /workspace/yomi/android
-VC=${1:-1}; VN=${2:-0.3}
+DEF_VC=$(grep -oE 'android:versionCode="[0-9]+"' src/AndroidManifest.xml | head -n1 | grep -oE '[0-9]+')
+DEF_VN=$(grep -oE 'android:versionName="[^"]+"' src/AndroidManifest.xml | head -n1 | cut -d'"' -f2)
+VC=${1:-$DEF_VC}
+VN=${2:-$DEF_VN}
 SDK=/workspace/android/sdk; BT=$SDK/build-tools/34.0.0; AJ=$SDK/platforms/android-34/android.jar
 export JAVA_HOME=/workspace/android/jdk; export PATH=$JAVA_HOME/bin:$PATH
 rm -rf build; mkdir -p build/classes build/dex build/gen build/assets
@@ -16,5 +19,6 @@ python3 -c "import zipfile;z=zipfile.ZipFile('build/unsigned.apk','a',zipfile.ZI
 $BT/zipalign -f -p 4 build/unsigned.apk build/aligned.apk
 KS_PASS=$(cat /workspace/gissapk/keys/release.pass) $BT/apksigner sign --ks /workspace/gissapk/keys/gissmoe-release.jks --ks-key-alias gissmoe --ks-pass env:KS_PASS --key-pass env:KS_PASS --out /workspace/yomi/Yomi.apk build/aligned.apk
 $BT/apksigner verify /workspace/yomi/Yomi.apk
+$BT/aapt2 dump badging /workspace/yomi/Yomi.apk | grep -E '^(package:|sdkVersion:|targetSdkVersion:)'
 ls -lh /workspace/yomi/Yomi.apk
 sha256sum /workspace/yomi/Yomi.apk
