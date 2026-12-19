@@ -1481,8 +1481,10 @@
       mapCanvas.width = W;
       mapCanvas.height = H;
     }
-    const c = mapCanvas.getContext("2d");
-    c.clearRect(0, 0, W, H);
+    // Hotfix 1.1: Software-2D-Kontext – kein GPU-Canvas-Verlust (weisse Wand) auf Android-WebView
+    const c = mapCanvas.getContext("2d", { alpha: false, willReadFrequently: true });
+    c.fillStyle = "#0b0e0f";
+    c.fillRect(0, 0, W, H);
 
     const tex = getMetalTexture();
     if (tex) {
@@ -1548,7 +1550,7 @@
     }
 
     const COL_MAIN = "rgba(215, 224, 220, 0.72)";
-    const COL_DIM = "rgba(130, 144, 142, 0.16)";
+    const COL_DIM = "rgba(150, 164, 162, 0.34)";
 
     function subwayBranch(x0, y0, x1, y1, rgb, alpha) {
       const dx = x1 - x0;
@@ -1681,6 +1683,8 @@
 
   window.addEventListener("resize", syncCabinGeometry);
   elevatorFrame.addEventListener("load", () => { mapDirty = true; drawFloorMapIfDirty(); });
+  mapCanvas.addEventListener("contextlost", (e) => { e.preventDefault(); });
+  mapCanvas.addEventListener("contextrestored", () => { mapDirty = true; drawFloorMapIfDirty(); });
 
 
   // Debug/QA Hooks for automated v1.1 verification

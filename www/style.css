@@ -1000,3 +1000,5 @@ video.video-ready {
   transition: opacity 0.25s ease;
 }
 .lever-visual-alert.alert {
+/* Hotfix 1.1: linke Wand nie weiss – dunkler Stahl unter der Karte */
+.map-canvas { background: #0b0e0f url("assets/cabin_metal.jpg") center/cover; }
