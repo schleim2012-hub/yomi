@@ -11,16 +11,18 @@
 <body>
   <div id="app" class="app">
     <div id="stage" class="stage" data-skin="normal">
-      <!-- Durchgehende 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
+      <!-- Durchgehende fotorealistische 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
       <div id="cabin-viewport" class="cabin-viewport">
         <div id="cabin-rig" class="cabin-rig">
-          <!-- FRONTWAND: Türen, 2.5D-Tiefen-Flur (WebGL + 480p-Videos), LED-Anzeige, physisches Metall-Bedienfeld -->
+          <!-- FRONTWAND: Sichtbare Schacht-Abwärtsfahrt, 2.5D-Tiefen-Korridor, Cutout-Einstieg, Glas-Türen, LED, Metall-Bedienfeld -->
           <div id="wall-front" class="cabin-wall wall-front">
             <div id="corridor-wrap" class="corridor-wrap">
               <img id="scene-img" class="scene-media" src="assets/scene_wheelchair_empty.png" alt="" draggable="false" />
-              <video id="scene-video" class="scene-video hidden" muted playsinline preload="auto"></video>
+              <video id="scene-video" class="scene-video hidden" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" muted playsinline preload="auto"></video>
               <canvas id="corridor-webgl" class="corridor-webgl" aria-hidden="true"></canvas>
               <div id="corridor-tint" class="corridor-tint"></div>
+              <!-- Fotorealistischer vorbeirasender Fahrstuhlschacht während der Abwärtsfahrt (sichtbar durch die Türfenster!) -->
+              <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
               <div id="shaft-veil" class="shaft-veil"></div>
             </div>
 
@@ -28,6 +30,13 @@
               <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
               <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
               <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
+              <!-- Verbleibender schmutziger Handabdruck / Glasriss nach Monster-Schlag ans Fenster -->
+              <div id="glass-marks" class="glass-marks" aria-hidden="true"></div>
+            </div>
+
+            <!-- Freigestellter Mensch-Cutout tritt über Schwelle direkt neben dich (1-2 s) und gleitet hinter dich! -->
+            <div id="boarding-cutout-wrap" class="boarding-cutout-wrap" aria-hidden="true">
+              <img id="boarding-cutout" class="boarding-cutout" src="" alt="" draggable="false" />
             </div>
 
             <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
@@ -40,77 +49,85 @@
               <span id="led-floor" class="led-floor">B1</span>
             </div>
 
-            <!-- 3 winzige physische Kontroll-Lämpchen im Metall-Bedienfeld rechts (zeigen gerettete Menschen ohne Text) -->
             <div id="rescue-leds" class="rescue-leds" aria-hidden="true">
               <span class="rescue-led" data-idx="0"></span>
               <span class="rescue-led" data-idx="1"></span>
               <span class="rescue-led" data-idx="2"></span>
             </div>
 
-            <!-- Physische Touch-Zonen direkt auf der fotografierten Bedientafel rechts -->
             <div id="panel-close-glow" class="panel-glow locked" aria-hidden="true"></div>
-            <button id="btn-panel-close" class="panel-hit panel-close" type="button" aria-label="Tür schließen"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="1" aria-label="Etagenknopf"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="2" aria-label="Etagenknopf"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="3" aria-label="Etagenknopf"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="4" aria-label="Etagenknopf"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="5" aria-label="Etagenknopf"></button>
-            <button class="panel-hit panel-floor" type="button" data-floor="6" aria-label="Etagenknopf"></button>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- LINKE WAND: Nach unten verästelte U-Bahn-Traumkarte -->
+          <!-- LINKE WAND: 60-FPS vorgerenderte U-Bahn-Traumkarte + GPU-animierter Punkt -->
           <div id="wall-left" class="cabin-wall wall-left">
             <canvas id="map-canvas" class="map-canvas"></canvas>
+            <div id="map-cur-dot" class="map-cur-dot" aria-hidden="true"></div>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- RECHTE WAND: Verkratzter Spiegel (mit Anomalie-Layer) & Notfall-Kasten/Hebel -->
+          <!-- RECHTE WAND: Verkratzter Spiegel (mit Anomalie) & Notfall-Hebel -->
           <div id="wall-right" class="cabin-wall wall-right">
             <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
             <div id="mirror-anomaly" class="mirror-anomaly" aria-hidden="true">
               <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/scene_grey_figure.png" alt="" draggable="false" />
             </div>
-            <button id="btn-mirror" class="hotspot-mirror" type="button" aria-label="Spiegel"></button>
-            <button id="btn-lever" class="hotspot-lever" type="button" aria-label="Not-Hebel"></button>
+            <div id="lever-visual-alert" class="lever-visual-alert" aria-hidden="true"></div>
             <div class="corner-trim corner-left" aria-hidden="true"></div>
             <div class="corner-trim corner-right" aria-hidden="true"></div>
           </div>
 
-          <!-- Decke & Boden der 3D-Kabine -->
+          <!-- Fotorealistische Metall-Decke & Boden -->
           <div class="cabin-cap wall-ceil" aria-hidden="true"></div>
           <div class="cabin-cap wall-floor" aria-hidden="true"></div>
         </div>
       </div>
 
-      <!-- Augenwinkel-Schatten beim Drehen -->
-      <div id="peripheral-shadow" class="peripheral-shadow" aria-hidden="true"></div>
+      <!-- 100 % zuverlässige 2D-Screen-Space Touch-Zonen (außerhalb von CSS-3D, niemals von Wisch-Gesten geschluckt!) -->
+      <div id="touch-overlay" class="touch-overlay">
+        <button id="hit2d-close" class="hit2d hit2d-close" type="button" aria-label="Tür schließen"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="1" style="left:82%;top:31%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="2" style="left:89%;top:31%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="3" style="left:82%;top:37%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="4" style="left:89%;top:37%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="5" style="left:82%;top:43%;" aria-label="Etagenknopf"></button>
+        <button class="hit2d hit2d-floor" type="button" data-floor="6" style="left:89%;top:43%;" aria-label="Etagenknopf"></button>
+        <button id="hit2d-lever" class="hit2d hit2d-lever hidden" type="button" aria-label="Not-Hebel"></button>
+        <button id="hit2d-mirror" class="hit2d hit2d-mirror hidden" type="button" aria-label="Spiegel"></button>
+      </div>
 
-      <!-- Farbig verfremdete Rückblende (Flashback früherer Fahrten) -->
+      <!-- Pulsierendes rotes Notlicht bei Stromausfall -->
+      <div id="emergency-red" class="emergency-red" aria-hidden="true"></div>
+
+      <!-- Augenwinkel-Schatten, Flashback, seltener 480p-Traum-Blitz -->
+      <div id="peripheral-shadow" class="peripheral-shadow" aria-hidden="true"></div>
       <div id="flashback-layer" class="flashback-layer hidden" aria-hidden="true">
         <img id="flashback-img" class="flashback-img" src="" alt="" draggable="false" />
       </div>
-
-      <!-- Seltener surrealer 480p-Traum-Blitz -->
       <div id="dream-clip-layer" class="dream-clip-layer hidden" aria-hidden="true">
-        <video id="dream-clip-video" class="dream-clip-video" playsinline muted preload="auto"></video>
+        <video id="dream-clip-video" class="dream-clip-video" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" playsinline muted preload="auto"></video>
       </div>
 
-      <!-- Blend-Blitz (lautlose graue Gestalt), Flackern & 35mm-Filmkorn -->
       <div id="white-flash" class="white-flash" aria-hidden="true"></div>
       <div id="flicker-layer" class="flicker-layer" aria-hidden="true"></div>
       <div id="grain-layer" class="grain-layer" aria-hidden="true"></div>
       <div id="vignette-layer" class="vignette-layer" aria-hidden="true"></div>
     </div>
 
-    <!-- Minimalistischer Startbildschirm: NUR YOMI über 480p-Loop-Video + japanischem Psycho-Horror-Intro-Soundtrack -->
+    <!-- Minimalistischer Startbildschirm: NUR YOMI über 480p-Loop-Video (0ms Play-Icon!) -->
     <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI starten">
-      <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" poster="assets/video/title_poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+      <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" poster="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" autoplay muted loop playsinline preload="auto"></video>
       <audio id="intro-audio" src="assets/sfx/intro_horror_drone.mp3" loop preload="auto"></audio>
       <div class="title-scrim" aria-hidden="true"></div>
       <h1 class="title-logo">YOMI</h1>
+    </div>
+
+    <!-- Echter fotorealistischer Jumpscare-Schock + Stroboskop vor hartem Schwarz-Schnitt -->
+    <div id="jumpscare-layer" class="overlay jumpscare-layer hidden" aria-hidden="true">
+      <img id="jumpscare-img" class="jumpscare-img" src="assets/cutouts/jumpscare_monster.jpg" alt="" draggable="false" />
+      <div class="jumpscare-strobe"></div>
     </div>
 
     <!-- Kryptische Traum-Skala zwischen endlosen Fahrten (kein Game Over) -->

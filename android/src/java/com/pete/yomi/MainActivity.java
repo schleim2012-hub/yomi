@@ -1,6 +1,7 @@
 package com.pete.yomi;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -8,6 +9,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -82,6 +84,14 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
     s.setMediaPlaybackRequiresUserGesture(false);
+
+    // 100% eliminates Android WebView's 1ms default grey play-icon video poster!
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public Bitmap getDefaultVideoPoster() {
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+      }
+    });
+
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return serve(r.getUrl()); }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }

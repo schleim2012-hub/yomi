@@ -717,3 +717,286 @@ html, body {
   z-index: 8;
   transform: translateZ(6px);
 }
+
+/* ========== YOMI v1.1 UPGRADES (ALL 8 POINTS) ========== */
+
+/* Point 8: 100% eliminate Android WebView 1ms play-button / native video controls */
+video::-webkit-media-controls,
+video::-webkit-media-controls-enclosure,
+video::-webkit-media-controls-panel,
+video::-webkit-media-controls-play-button,
+video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  opacity: 0 !important;
+  -webkit-appearance: none !important;
+}
+video {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+video.video-ready {
+  opacity: 1;
+}
+
+/* Point 5: 100% photorealistic dark weathered brushed stainless steel cabin walls/ceiling/floor/corners */
+.cabin-wall {
+  background: #07090a url("assets/cabin_metal.jpg") center / cover no-repeat;
+}
+.wall-ceil {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(165, 205, 196, 0.20) 0%, rgba(12, 16, 17, 0.85) 55%, rgba(3, 5, 6, 0.98) 100%),
+    url("assets/cabin_metal.jpg") center / cover no-repeat;
+}
+.wall-floor {
+  background:
+    linear-gradient(180deg, rgba(4, 6, 7, 0.85), rgba(14, 18, 19, 0.92)),
+    url("assets/cabin_metal.jpg") center / cover no-repeat;
+}
+.corner-trim {
+  width: 22px;
+  background-image: url("assets/cabin_metal.jpg");
+  background-size: 160px 512px;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.95);
+}
+.corner-left {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.95) 0%, rgba(92, 108, 106, 0.26) 42%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
+}
+.corner-right {
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.95) 0%, rgba(92, 108, 106, 0.26) 42%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
+}
+
+/* Point 2: Real visible photorealistic elevator shaft scrolling UPWARD behind closed door glass during descent */
+.shaft-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  background-image: url("assets/shaft_wall.jpg");
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+  background-position: 0 0;
+  transition: opacity 0.24s ease;
+  will-change: background-position, opacity;
+}
+.shaft-scroll.active {
+  opacity: 1;
+}
+
+/* Point 1: Transparent human PNG cutout stepping across threshold beside player (1-2s) then gliding behind */
+.boarding-cutout-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  transform: translateZ(5px);
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.boarding-cutout-wrap.active {
+  opacity: 1;
+}
+.boarding-cutout {
+  position: absolute;
+  bottom: -4%;
+  height: 82%;
+  width: auto;
+  max-width: none;
+  left: 50%;
+  transform: translate3d(-50%, 6%, 0) scale(0.72);
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.95)) contrast(1.06);
+  transition: transform 0.68s cubic-bezier(0.22, 0.72, 0.24, 1), opacity 0.55s ease;
+  will-change: transform, opacity;
+}
+.boarding-cutout.standing-left {
+  transform: translate3d(-92%, 2%, 0) scale(1.18);
+  animation: cutoutBreath 1.4s ease-in-out infinite;
+}
+.boarding-cutout.standing-right {
+  transform: translate3d(-8%, 2%, 0) scale(1.18);
+  animation: cutoutBreath 1.4s ease-in-out infinite;
+}
+.boarding-cutout.exiting-left {
+  transform: translate3d(-175%, 6%, 0) scale(1.42);
+  opacity: 0;
+  animation: none;
+}
+.boarding-cutout.exiting-right {
+  transform: translate3d(78%, 6%, 0) scale(1.42);
+  opacity: 0;
+  animation: none;
+}
+@keyframes cutoutBreath {
+  0%, 100% { margin-bottom: 0px; }
+  50% { margin-bottom: 5px; }
+}
+
+/* Point 4: Lingering grimy handprint / glass crack / condensation marks on door glass after monster slam */
+.glass-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 36px 48px at 31% 42%, rgba(180, 198, 192, 0.28) 0%, rgba(18, 22, 21, 0.38) 45%, transparent 72%),
+    radial-gradient(ellipse 28px 38px at 69% 46%, rgba(175, 194, 188, 0.24) 0%, rgba(18, 22, 21, 0.32) 42%, transparent 70%),
+    radial-gradient(circle 6px at 27% 35%, rgba(195, 212, 206, 0.30) 0%, transparent 100%),
+    radial-gradient(circle 6px at 30% 33%, rgba(195, 212, 206, 0.30) 0%, transparent 100%),
+    radial-gradient(circle 6px at 33% 34%, rgba(195, 212, 206, 0.28) 0%, transparent 100%),
+    radial-gradient(circle 5px at 36% 36%, rgba(195, 212, 206, 0.25) 0%, transparent 100%);
+  transition: opacity 0.25s ease;
+}
+.glass-marks.visible {
+  opacity: 0.92;
+}
+
+/* Point 4: Pulsing red emergency cabin light during power outage */
+.emergency-red {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 24%, rgba(215, 18, 12, 0.36) 0%, rgba(95, 4, 2, 0.56) 65%, rgba(20, 0, 0, 0.72) 100%);
+  mix-blend-mode: multiply;
+}
+.emergency-red.active {
+  opacity: 1;
+  animation: emergencyPulse 1.15s ease-in-out infinite;
+}
+@keyframes emergencyPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+
+/* Point 4: Cabin sag / metallic drop */
+@keyframes cabinSag {
+  0% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(0, 14px, 0); }
+  48% { transform: translate3d(-2px, 5px, 0); }
+  74% { transform: translate3d(2px, 9px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.stage.cabin-sag {
+  animation: cabinSag 0.55s cubic-bezier(0.22, 0.85, 0.32, 1);
+}
+
+/* Point 4: Visceral photorealistic Jumpscare overlay + strobe + violent camera shake */
+.jumpscare-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: #000;
+  overflow: hidden;
+  pointer-events: none;
+}
+.jumpscare-img {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: contrast(1.65) saturate(0.75) brightness(1.18);
+  animation: jumpShake 0.08s linear infinite;
+}
+.jumpscare-strobe {
+  position: absolute;
+  inset: 0;
+  animation: jumpStrobe 0.09s steps(2) infinite;
+}
+@keyframes jumpShake {
+  0% { transform: translate3d(-14px, -10px, 0) scale(1.16) rotate(-2deg); }
+  25% { transform: translate3d(16px, 8px, 0) scale(1.24) rotate(2.5deg); }
+  50% { transform: translate3d(-12px, 14px, 0) scale(1.20) rotate(-1.5deg); }
+  75% { transform: translate3d(14px, -12px, 0) scale(1.28) rotate(2deg); }
+  100% { transform: translate3d(-14px, -10px, 0) scale(1.16) rotate(-2deg); }
+}
+@keyframes jumpStrobe {
+  0% { background: rgba(255, 22, 12, 0.42); }
+  50% { background: rgba(255, 255, 255, 0.28); }
+  100% { background: rgba(0, 0, 0, 0.15); }
+}
+
+/* Point 6: 100% instant 2D screen-space touch overlay (outside preserve-3d, never swallowed by swipe!) */
+.touch-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  pointer-events: none;
+}
+.hit2d {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.hit2d.hidden {
+  display: none !important;
+}
+.hit2d-close {
+  left: 81%;
+  top: 50%;
+  width: 17%;
+  height: 15%;
+}
+.hit2d-floor {
+  width: 7.5%;
+  height: 5.5%;
+}
+.hit2d-lever {
+  left: 42%;
+  top: 24%;
+  width: 48%;
+  height: 56%;
+}
+.hit2d-mirror {
+  left: 0%;
+  top: 6%;
+  width: 32%;
+  height: 78%;
+}
+.panel-glow.pressed {
+  opacity: 1 !important;
+  box-shadow: 0 0 22px rgba(255, 195, 110, 0.95), inset 0 0 14px rgba(255, 230, 170, 0.85) !important;
+  transform: scale(0.95) translateZ(6px);
+}
+
+/* Point 7: GPU-composited pulsing station dot on pre-rendered 60 FPS subway map */
+.map-cur-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #ff3c34;
+  box-shadow: 0 0 10px rgba(255, 60, 52, 0.95);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.32); opacity: 0.55; }
+}
+.lever-visual-alert {
+  position: absolute;
+  left: 46%;
+  top: 28%;
+  width: 40%;
+  height: 48%;
+  border-radius: 8px;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 28px rgba(255, 38, 28, 0.72), inset 0 0 22px rgba(255, 38, 28, 0.45);
+  transition: opacity 0.25s ease;
+}
+.lever-visual-alert.alert {
