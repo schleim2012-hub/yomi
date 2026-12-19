@@ -1,19 +1,18 @@
 /* ============================================================
-   YOMI v5.0 — Japanese Psychological Horror Elevator
-   - 100% Native Looping 480p Video Worlds (20 Scenes)
-   - Waterproof 2D Layering (Zero Door/Panel Overlap)
-   - Steerable 4-Direction / 4-Ending Dream Graph + Isekai Ritual
-   - Real Interactive Emergency Lever Full Reset (非常用 · 非常復帰)
+   YOMI v5.1 — Authentic 35mm Japanese Psychological Horror
+   - 100% Photographed Hardware (0% CSS Buttons, 0% CSS Lever)
+   - Bulletproof Android WebView Unified Pointer/Touch Architecture
+   - 20 Native 480p Looping Video Worlds + Steerable 4-Ending Dream Graph
+   - Full-Reset Physical Red Metal Emergency Lever (非常用 · 非常復帰)
    ============================================================ */
 (() => {
   "use strict";
 
-  const SAVE_KEY = "yomi_v5_state";
+  const SAVE_KEY = "yomi_v51_state";
   const RITUAL_SEQ = ["B4", "B2", "B10", "B5", "1F"];
 
-  // ---------- 20 Native 480p Grok-Imagine Video Worlds ----------
+  // ---------- 20 Native 480p Looping Video Worlds ----------
   const SCENES = [
-    // Calm / Upper / Dreamcore (A·静 & ▲)
     { id: "calm_lantern",     shaft: "A", tier: "upper",     kind: "calm",     video: "assets/video/vid_calm_lantern.mp4",      amb: "calm" },
     { id: "liminal_dream",    shaft: "A", tier: "upper",     kind: "calm",     video: "assets/video/vid_liminal_dream.mp4",     amb: "liminal" },
     { id: "torii_mist",       shaft: "A", tier: "upper",     kind: "calm",     video: "assets/video/vid_torii_mist.mp4",        amb: "calm" },
@@ -22,7 +21,6 @@
     { id: "dreamcore_sky",    shaft: "A", tier: "dreamcore", kind: "dream",    video: "assets/video/vid_dreamcore_sky.mp4",     amb: "liminal" },
     { id: "dreamcore_clouds", shaft: "A", tier: "dreamcore", kind: "dream",    video: "assets/video/vid_dreamcore_clouds.mp4",  amb: "liminal" },
 
-    // Abyss / Deep Psycho-Horror (B·深)
     { id: "monster_sprint",   shaft: "B", tier: "abyss",     kind: "threat",   video: "assets/video/vid_monster_sprint.mp4",    amb: "dread" },
     { id: "impostor_smile",   shaft: "B", tier: "abyss",     kind: "threat",   video: "assets/video/vid_impostor_smile.mp4",    amb: "dread" },
     { id: "red_stairs",       shaft: "B", tier: "abyss",     kind: "ominous",  video: "assets/video/vid_red_stairs.mp4",        amb: "dread" },
@@ -30,14 +28,12 @@
     { id: "crt_void",         shaft: "B", tier: "abyss",     kind: "ominous",  video: "assets/video/vid_crt_void.mp4",          amb: "dread" },
     { id: "static_crowd",     shaft: "B", tier: "abyss",     kind: "ominous",  video: "assets/video/vid_static_crowd.mp4",      amb: "dread" },
 
-    // Mirror / Surreal Lateral (C·鏡)
     { id: "rain_alley",       shaft: "C", tier: "mirror",    kind: "calm",     video: "assets/video/vid_rain_alley.mp4",        amb: "calm" },
     { id: "school_dusk",      shaft: "C", tier: "mirror",    kind: "calm",     video: "assets/video/vid_school_dusk.mp4",       amb: "calm" },
     { id: "flooded_subway",   shaft: "C", tier: "mirror",    kind: "ominous",  video: "assets/video/vid_flooded_subway.mp4",    amb: "liminal" },
     { id: "side_door_emerge", shaft: "C", tier: "mirror",    kind: "guest",    video: "assets/video/vid_side_door_emerge.mp4",  amb: "dread" },
     { id: "slow_walker",      shaft: "C", tier: "mirror",    kind: "guest",    video: "assets/video/vid_slow_walker.mp4",       amb: "dread" },
 
-    // Human Rescue / Return (D·帰 & Cross-Shafts)
     { id: "chase_woman",      shaft: "D", tier: "rescue",    kind: "rescue",   video: "assets/video/vid_chase_woman.mp4",       amb: "dread" },
     { id: "injured_man",      shaft: "D", tier: "rescue",    kind: "rescue",   video: "assets/video/vid_injured_man.mp4",       amb: "dread" },
   ];
@@ -51,32 +47,32 @@
     dreamcore: {
       id: "dreamcore",
       title: "境界・白昼夢",
-      sub: "▲ ∞ · 夢の境界を越えた",
+      sub: "▲ ∞ · 静寂の果て、上層夢空間へ到達",
       video: "assets/video/vid_dreamcore_clouds.mp4",
       mood: "dreamcore",
-      flash: "rgba(180, 236, 255, 0.9)",
+      flash: "rgba(215, 244, 255, 0.92)",
     },
     abyss: {
       id: "abyss",
       title: "黄泉・深淵",
-      sub: "B∞ · 底の無い暗闇へ沈んだ",
+      sub: "B∞ · 最下層、閉じた闇の底へ到達",
       video: "assets/video/vid_red_stairs.mp4",
       mood: "abyss",
-      flash: "rgba(210, 32, 24, 0.9)",
+      flash: "rgba(185, 26, 20, 0.85)",
     },
     mirror: {
       id: "mirror",
       title: "鏡界・横移動",
-      sub: "C·鏡 · 隣り合うもう一つの階層",
-      video: "assets/video/vid_school_dusk.mp4",
+      sub: "C·鏡 · 並行する異界の回廊へ到達",
+      video: "assets/video/vid_flooded_subway.mp4",
       mood: "mirror",
-      flash: "rgba(255, 188, 86, 0.9)",
+      flash: "rgba(245, 190, 96, 0.85)",
     },
     returnWorld: {
       id: "returnWorld",
       title: "帰還・現世",
-      sub: "1F · 異世界の手順を抜け現実へ戻った",
-      video: "assets/video/vid_dreamcore_sky.mp4",
+      sub: "1F · 異界手順完遂、元の世界へ帰還",
+      video: "assets/video/vid_calm_lantern.mp4",
       mood: "return",
       flash: "rgba(225, 255, 242, 0.95)",
     },
@@ -85,13 +81,13 @@
   // ---------- DOM ----------
   const stageEl          = document.getElementById("stage");
   const cabinTrackEl     = document.getElementById("cabin-track");
+  const wallRightEl      = document.getElementById("wall-right");
   const titleScreenEl    = document.getElementById("title-screen");
   const titleVideoEl     = document.getElementById("title-video");
   const introAudioEl     = document.getElementById("intro-audio");
 
   const sceneVideoEl     = document.getElementById("scene-video");
   const preloadVideoEl   = document.getElementById("scene-video-preload");
-  const corridorTintEl   = document.getElementById("corridor-tint");
   const shaftScrollEl    = document.getElementById("shaft-scroll");
   const shaftScrollHEl   = document.getElementById("shaft-scroll-h");
   const shaftVeilEl      = document.getElementById("shaft-veil");
@@ -106,7 +102,6 @@
   const ledTransomEl     = document.getElementById("led-transom");
   const ledArrowEl       = document.getElementById("led-arrow");
   const ledFloorEl       = document.getElementById("led-floor");
-  const statusLedEls     = Array.from(document.querySelectorAll("#panel-status-leds .status-led"));
   const floorBtnEls      = Array.from(document.querySelectorAll(".floor-btn"));
   const btnOpenEl        = document.getElementById("btn-open");
   const btnCloseEl       = document.getElementById("btn-close");
@@ -150,16 +145,16 @@
   function freshState() {
     return {
       ride: 1,
-      shaft: "A",           // A | B | C | D
+      shaft: "A",
       row: 3,               // 0=▲∞, 1=▲2F, 2=▲1F, 3=B1, 4=B2, 5=B4, 6=B5, 7=B10, 8=B∞
       floorLabel: "B1",
-      dir: "▼",             // ▼ | ▲ | ◀ | ▶
-      upper: 0,             // pulls toward 境界・白昼夢 (▲ ∞)
-      calm: 0,              // rewards calm non-panic behavior
-      abyss: 0,             // pulls toward 黄泉・深淵 (B∞)
-      mirror: 0,            // pulls toward 鏡界・横移動 (C·鏡)
+      dir: "▼",
+      upper: 0,
+      calm: 0,
+      abyss: 0,
+      mirror: 0,
       lateralHops: 0,
-      ritualStep: 0,        // 0..5 for B4 -> B2 -> B10 -> B5 -> 1F (帰還・現世)
+      ritualStep: 0,
       rescuedCount: 0,
       passengerAboard: false,
       lastClipRide: -99,
@@ -191,27 +186,27 @@
   let phase = "TITLE"; // TITLE | RIDING | DOOR_OPENING | OPEN | DOOR_CLOSING | ENDING | RESETTING | DREAM_CLIP | SHOCK
   let currentWall = 1; // 0=left, 1=front, 2=right
   let currentScene = SCENES[0];
-  let doorGap = 0; // 0..1
+  let doorGap = 0;
   let doorTarget = 0;
-  let doorStyle = "normal"; // normal | rusty | ajar | bounce | dreamcore
+  let doorStyle = "normal";
   let bounceTriggered = false;
   let closePressCount = 0;
   let holdOpenRequested = false;
-  let openElapsed = 0;
-  let openLimit = 6200;
   let threatResolved = false;
   let shaftOffsetY = 0;
   let shaftOffsetX = 0;
   let shaftSpeed = 0;
   let shaftLateral = 0;
-  let rafId = 0;
   let lastRafTs = 0;
 
-  // ---------- Wall Swipe & Smooth Pan ----------
+  // ---------- Bulletproof Unified Pointer & Touch Swipe Engine ----------
+  let dragActive = false;
+  let dragPointerId = null;
   let dragStartX = 0;
   let dragStartY = 0;
-  let dragging = false;
   let dragDeltaX = 0;
+  let dragLockedHorizontal = false;
+  let lastButtonFireTs = 0;
 
   function setWall(idx, animate = true) {
     currentWall = Math.max(0, Math.min(2, idx));
@@ -222,59 +217,77 @@
     if (currentWall === 2) updateMirrorVisuals();
   }
 
-  function onSwipeStart(x, y, target) {
-    if (phase === "TITLE" || phase === "RESETTING" || phase === "ENDING") return;
-    if (target && target.closest && target.closest("button")) return;
-    dragging = true;
-    dragStartX = x;
-    dragStartY = y;
+  function finishSwipe() {
+    if (!dragActive) return;
+    const dx = dragDeltaX;
+    const wasHorizontal = dragLockedHorizontal;
+    dragActive = false;
+    dragPointerId = null;
     dragDeltaX = 0;
-    cabinTrackEl.classList.remove("snapping");
-  }
+    dragLockedHorizontal = false;
 
-  function onSwipeMove(x, y) {
-    if (!dragging) return;
-    const dx = x - dragStartX;
-    const dy = y - dragStartY;
-    if (Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dx) < 16) return;
-    dragDeltaX = dx;
-    const w = stageEl.clientWidth || 412;
-    const basePct = -currentWall * 33.3333;
-    const deltaPct = (dx / w) * 33.3333;
-    const clamped = Math.max(-66.6666, Math.min(0, basePct + deltaPct));
-    cabinTrackEl.style.transform = `translate3d(${clamped}%, 0, 0)`;
-  }
-
-  function onSwipeEnd() {
-    if (!dragging) return;
-    dragging = false;
-    const threshold = (stageEl.clientWidth || 412) * 0.16;
-    if (dragDeltaX > threshold && currentWall > 0) {
+    const threshold = Math.max(44, (stageEl.clientWidth || 412) * 0.14);
+    if (wasHorizontal && dx > threshold && currentWall > 0) {
       setWall(currentWall - 1, true);
-    } else if (dragDeltaX < -threshold && currentWall < 2) {
+    } else if (wasHorizontal && dx < -threshold && currentWall < 2) {
       setWall(currentWall + 1, true);
     } else {
       setWall(currentWall, true);
     }
   }
 
-  stageEl.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) onSwipeStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
-  }, { passive: true });
-  stageEl.addEventListener("touchmove", (e) => {
-    if (e.touches.length === 1) onSwipeMove(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  stageEl.addEventListener("touchend", onSwipeEnd, { passive: true });
-
   stageEl.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse") onSwipeStart(e.clientX, e.clientY, e.target);
+    if (phase === "TITLE" || phase === "RESETTING" || phase === "ENDING") return;
+    if (e.target && e.target.closest && e.target.closest("button")) return;
+    dragActive = true;
+    dragPointerId = e.pointerId;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragDeltaX = 0;
+    dragLockedHorizontal = false;
+    cabinTrackEl.classList.remove("snapping");
   });
+
   window.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse") onSwipeMove(e.clientX, e.clientY);
+    if (!dragActive || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (!dragLockedHorizontal) {
+      if (Math.abs(dx) < 12) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.35) {
+        dragActive = false;
+        dragPointerId = null;
+        return;
+      }
+      dragLockedHorizontal = true;
+    }
+    dragDeltaX = dx;
+    const w = stageEl.clientWidth || 412;
+    const basePct = -currentWall * 33.3333;
+    const deltaPct = (dx / w) * 33.3333;
+    const clamped = Math.max(-66.6666, Math.min(0, basePct + deltaPct));
+    cabinTrackEl.style.transform = `translate3d(${clamped}%, 0, 0)`;
   });
+
   window.addEventListener("pointerup", (e) => {
-    if (e.pointerType === "mouse") onSwipeEnd();
+    if (!dragActive || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
+    finishSwipe();
   });
+
+  window.addEventListener("pointercancel", () => finishSwipe());
+  window.addEventListener("touchcancel", () => finishSwipe(), { passive: true });
+
+  // Helper to bind buttons reliably across Android WebView touch & desktop click (0 double-fire)
+  function bindTap(el, fn) {
+    if (!el) return;
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const now = performance.now();
+      if (now - lastButtonFireTs < 120) return;
+      lastButtonFireTs = now;
+      fn(e);
+    });
+  }
 
   // ---------- Visual Helpers ----------
   function setLed(arrow, floorText, modeClass) {
@@ -284,19 +297,13 @@
     if (modeClass) ledTransomEl.classList.add(modeClass);
   }
 
-  function updatePanelLeds() {
-    statusLedEls.forEach((el, i) => {
-      el.classList.remove("on", "on-up");
-      if (state.upper >= 4.2 && i < Math.min(3, Math.floor(state.upper - 2))) {
-        el.classList.add("on-up");
-      } else if (i < Math.min(3, state.rescuedCount)) {
-        el.classList.add("on");
-      }
+  function updatePanelIndicators() {
+    ritualDotEls.forEach((el, i) => {
+      el.classList.toggle("on", i < state.ritualStep);
     });
-    ritualDotEls.forEach((dot, i) => {
-      dot.classList.toggle("done", i < state.ritualStep);
-    });
-    plaqueRunEl.textContent = `運行 ${String(state.ride).padStart(2, "0")}`;
+    if (plaqueRunEl) {
+      plaqueRunEl.textContent = "運行 " + String(state.ride).padStart(2, "0");
+    }
   }
 
   function updateFloorButtonGlows() {
@@ -304,39 +311,43 @@
       const f = btn.dataset.floor;
       btn.classList.remove("lit", "lit-up", "lit-ritual");
       if (state.queuedFloor === f) {
-        if (f === "1F" || f === "B1") btn.classList.add("lit-up");
-        else btn.classList.add("lit");
+        if (state.ritualStep > 0 && RITUAL_SEQ[state.ritualStep - 1] === f) {
+          btn.classList.add("lit-ritual");
+        } else if (f === "2F" || f === "1F" || f === "B1") {
+          btn.classList.add("lit-up");
+        } else {
+          btn.classList.add("lit");
+        }
       }
     });
   }
 
   function updateMood() {
-    let mood = "normal";
-    if (state.row <= 2 || state.upper >= 4.2) mood = "dreamcore";
-    else if (state.shaft === "B" && state.abyss >= 3.0) mood = "abyss";
-    else if (state.shaft === "C" && state.mirror >= 2.5) mood = "mirror";
-    else if (state.ritualStep >= 3) mood = "return";
-    stageEl.dataset.mood = mood;
+    if (state.row <= 2 || state.upper >= 3.6) stageEl.dataset.mood = "dreamcore";
+    else if (state.ritualStep >= 4) stageEl.dataset.mood = "return";
+    else if (state.shaft === "C" || state.lateralHops >= 1) stageEl.dataset.mood = "mirror";
+    else if (state.abyss >= 2.6 || state.shaft === "B") stageEl.dataset.mood = "abyss";
+    else stageEl.dataset.mood = "normal";
   }
 
   function updateMirrorVisuals() {
-    const showPresence = state.passengerAboard || state.abyss >= 3.2;
-    mirrorAnomalyEl.classList.toggle("visible", showPresence);
-    const showBreath = state.ride >= 3 && (state.passengerAboard || state.abyss >= 2.2 || state.mirror >= 2.2);
+    const showShadow = state.passengerAboard || state.abyss >= 2.2;
+    mirrorAnomalyEl.classList.toggle("visible", showShadow);
+    const showBreath = state.ride >= 2 && (state.abyss >= 1.5 || state.mirror >= 1.5 || state.passengerAboard);
     mirrorBreathEl.classList.toggle("visible", showBreath);
     if (showBreath) {
-      const words = ["後ろ", "開けるな", "帰れ", "見るな"];
-      mirrorKanjiEl.textContent = words[state.ride % words.length];
+      const words = ["後ろ", "誰", "見るな", "還れ", "下"];
+      mirrorKanjiEl.textContent = words[(state.ride + state.ritualStep) % words.length];
     }
   }
 
   function triggerLinkFlash(color) {
     linkFlashEl.style.background = color;
     linkFlashEl.classList.add("show");
-    after(240, () => linkFlashEl.classList.remove("show"));
+    after(260, () => linkFlashEl.classList.remove("show"));
   }
 
-  function triggerCeilingOutage(ms = 900) {
+  function triggerCeilingOutage(ms = 650) {
     ceilingOutageEl.classList.add("on");
     if (window.YomiAudio && window.YomiAudio.playCeilingOutage) window.YomiAudio.playCeilingOutage();
     after(ms, () => ceilingOutageEl.classList.remove("on"));
@@ -375,54 +386,54 @@
     if (sceneVideoEl.readyState >= 2) sceneVideoEl.classList.add("video-ready");
   }
 
-  function preloadNextVideo(src) {
-    if (!src || preloadVideoEl.getAttribute("src") === src) return;
-    preloadVideoEl.src = src;
-    preloadVideoEl.load();
-  }
-
-  // ---------- Steerable Direction & 4-Ending Brain ----------
-  const FLOOR_TO_ROW = { "1F": 2, "B1": 3, "B2": 4, "B4": 5, "B5": 6, "B10": 7 };
+  // ---------- Steerable Direction & 4-Ending Brain (All 12 Floor Buttons!) ----------
+  const FLOOR_TO_ROW = {
+    "2F": 1, "1F": 2, "B1": 3, "B2": 4, "B3": 5, "B4": 5,
+    "B5": 6, "B6": 6, "B7": 7, "B8": 7, "B9": 7, "B10": 7,
+  };
 
   function handleFloorPress(floorKey) {
     if (phase === "TITLE" || phase === "RESETTING" || phase === "ENDING") return;
+    const btn = floorBtnEls.find((b) => b.dataset.floor === floorKey);
+    if (btn) {
+      btn.classList.add("pressed");
+      after(190, () => btn.classList.remove("pressed"));
+    }
     if (window.YomiAudio && window.YomiAudio.playButtonClick) window.YomiAudio.playButtonClick();
 
     state.queuedFloor = floorKey;
-    updateFloorButtonGlows();
 
-    // Check Japanese Isekai Elevator Ritual progression: B4 -> B2 -> B10 -> B5 -> 1F
+    // Japanese Isekai Elevator Ritual progression: B4 -> B2 -> B10 -> B5 -> 1F
     const expected = RITUAL_SEQ[state.ritualStep];
     if (floorKey === expected) {
       state.ritualStep += 1;
-      const btn = floorBtnEls.find((b) => b.dataset.floor === floorKey);
-      if (btn) btn.classList.add("lit-ritual");
     } else if (floorKey === RITUAL_SEQ[0]) {
       state.ritualStep = 1;
     } else {
-      // Only break ritual if they deliberately pick a different floor
       state.ritualStep = 0;
     }
 
-    // Direct, learnable axis steering
-    if (floorKey === "1F") {
+    // Clear, learnable directional steering across all 12 physical floor buttons
+    if (floorKey === "2F" || floorKey === "1F") {
       state.upper += 1.5;
       state.calm += 0.8;
       state.abyss = Math.max(0, state.abyss - 0.5);
     } else if (floorKey === "B1") {
       state.upper += 1.0;
       state.calm += 0.5;
-    } else if (floorKey === "B2" || floorKey === "B4") {
+    } else if (floorKey === "B2" || floorKey === "B3" || floorKey === "B4") {
       state.mirror += 1.3;
-    } else if (floorKey === "B5") {
+    } else if (floorKey === "B5" || floorKey === "B6" || floorKey === "B7") {
       state.abyss += 1.2;
       state.upper = Math.max(0, state.upper - 0.4);
-    } else if (floorKey === "B10") {
+    } else {
+      // B8, B9, B10
       state.abyss += 1.6;
       state.upper = Math.max(0, state.upper - 0.6);
     }
 
-    updatePanelLeds();
+    updateFloorButtonGlows();
+    updatePanelIndicators();
     updateMood();
     saveState();
     if (currentWall === 0) drawShaftMap();
@@ -433,7 +444,7 @@
     state.queuedFloor = null;
     updateFloorButtonGlows();
 
-    // 1) Check if any of the 4 Endings is reached!
+    // 1) Check if any of the 4 Endings is reached
     if (state.ritualStep >= 5) {
       return { ending: ENDINGS.returnWorld, shaft: "D", row: 2, label: "1F", dir: "▲", mode: "return" };
     }
@@ -447,27 +458,19 @@
       return { ending: ENDINGS.mirror, shaft: "C", row: 5, label: "鏡", dir: "▶", mode: "lateral" };
     }
 
-    // 2) Otherwise compute next shaft, row, direction & scene cleanly from player's steering
     let nextShaft = state.shaft;
     let nextRow = state.row;
     let nextLabel = state.floorLabel;
     let nextDir = "▼";
     let modeClass = "";
 
-    if (chosen === "1F" || chosen === "B1") {
+    if (chosen === "2F" || chosen === "1F" || chosen === "B1") {
       nextShaft = "A";
-      if (state.upper >= 3.0) {
-        nextRow = state.row > 1 ? 1 : 2;
-        nextLabel = nextRow === 1 ? "2F" : "1F";
-        nextDir = "▲";
-        modeClass = "upward";
-      } else {
-        nextRow = FLOOR_TO_ROW[chosen];
-        nextLabel = chosen;
-        nextDir = nextRow < state.row ? "▲" : "▼";
-        if (nextDir === "▲") modeClass = "upward";
-      }
-    } else if (chosen === "B2" || chosen === "B4") {
+      nextRow = FLOOR_TO_ROW[chosen];
+      nextLabel = chosen;
+      nextDir = nextRow <= state.row ? "▲" : "▼";
+      if (nextDir === "▲") modeClass = "upward";
+    } else if (chosen === "B2" || chosen === "B3" || chosen === "B4") {
       const lateralMove = nextShaft !== "C" || Math.random() < 0.65;
       nextShaft = "C";
       nextRow = FLOOR_TO_ROW[chosen];
@@ -479,13 +482,12 @@
       } else {
         nextDir = nextRow < state.row ? "▲" : "▼";
       }
-    } else if (chosen === "B5" || chosen === "B10") {
+    } else if (chosen) {
       nextShaft = "B";
-      nextRow = FLOOR_TO_ROW[chosen];
+      nextRow = FLOOR_TO_ROW[chosen] || 7;
       nextLabel = chosen;
       nextDir = "▼";
     } else {
-      // Natural drift if player didn't press a button
       if (state.upper >= 3.2) {
         nextShaft = "A";
         nextRow = Math.max(1, state.row - 1);
@@ -508,13 +510,11 @@
       }
     }
 
-    // Ritual visual override on step 4 -> 5 (D shaft)
     if (state.ritualStep >= 3) {
       nextShaft = "D";
       modeClass = "return";
     }
 
-    // Select matching 480p video world (never repeat same scene twice in a row)
     let pool = SCENES.filter((s) => s.id !== state.lastSceneId);
     if (nextRow <= 2) {
       pool = pool.filter((s) => s.tier === "dreamcore" || s.tier === "upper");
@@ -563,18 +563,16 @@
     }
 
     updateMood();
-    updatePanelLeds();
+    updatePanelIndicators();
     updateMirrorVisuals();
     saveState();
     if (currentWall === 0) drawShaftMap();
 
-    // Preload & spin up native video while doors are shut
     loadSceneVideo(currentScene.video);
     setDoorsPosition(0);
     glassFrostEl.classList.remove("visible");
     dreamcoreBloomEl.classList.toggle("active", state.row <= 2);
 
-    // Shaft scroll visuals (vertical vs surreal horizontal)
     const isLateral = dest.dir === "◀" || dest.dir === "▶";
     shaftScrollEl.classList.toggle("active", !isLateral);
     shaftScrollHEl.classList.toggle("active", isLateral);
@@ -595,12 +593,10 @@
       }
     }
 
-    // Random heavy ride duration: 4.5s - 14.5s (oppressive Ma!)
     const rideMs = typeof forceDurationMs === "number"
       ? forceDurationMs
       : Math.round(4500 + Math.random() * 10000);
 
-    // Occasional irregular floor ticks during ride
     const tickCount = Math.max(2, Math.floor(rideMs / 1900));
     const tickFloors = dest.dir === "▲"
       ? ["B4", "B2", "B1", "1F", "2F", "9F"]
@@ -610,7 +606,6 @@
       if (t < rideMs - 650) {
         after(t, () => {
           if (phase !== "RIDING") return;
-          // Rare Japanese LED micro-glitch on deep abyss rides
           if (state.abyss >= 3.0 && Math.random() < 0.22) {
             const words = ["誰かいる", "降りるな", "見るな"];
             setLed(dest.dir, words[Math.floor(Math.random() * words.length)], "glitch-jp");
@@ -624,14 +619,12 @@
       }
     }
 
-    // Rare muffled Japanese PA announcement
     if (state.ride >= 2 && Math.random() < 0.24 && window.YomiAudio && window.YomiAudio.playJpPaMuffled) {
       after(Math.round(rideMs * 0.45), () => {
         if (phase === "RIDING") window.YomiAudio.playJpPaMuffled();
       });
     }
 
-    // Rare ceiling flicker on abyss shaft
     if (state.shaft === "B" && Math.random() < 0.28) {
       after(Math.round(rideMs * 0.62), () => {
         if (phase === "RIDING") triggerCeilingOutage(650);
@@ -640,7 +633,6 @@
 
     after(rideMs, () => {
       if (phase !== "RIDING") return;
-      // Arrive at floor
       shaftSpeed = 0;
       shaftLateral = 0;
       shaftScrollEl.classList.remove("active");
@@ -648,7 +640,6 @@
       shaftVeilEl.classList.remove("active");
       setLed(dest.dir, dest.label, dest.mode);
 
-      // Extremely rare dream clip (min ride 8, 12-ride cooldown, <=5% chance)
       if (!dest.ending && state.ride >= 8 && (state.ride - state.lastClipRide) >= 12 && Math.random() < 0.05) {
         playRareDreamClip(() => arriveAtFloor(dest));
       } else {
@@ -679,7 +670,6 @@
       else if (window.YomiAudio.playChime) window.YomiAudio.playChime();
     }
 
-    // Choose living door personality
     if (dest.row <= 2 || dest.ending) {
       doorStyle = "dreamcore";
     } else if (state.shaft === "B" && Math.random() < 0.45) {
@@ -690,7 +680,6 @@
       doorStyle = "normal";
     }
 
-    // If destination is one of the 4 Endings -> open smoothly & play ending sequence!
     if (dest.ending) {
       openDoors(() => showEnding(dest.ending));
       return;
@@ -707,7 +696,6 @@
     }
 
     if (doorStyle === "ajar") {
-      // Stutters open slightly first, pauses, then opens fully
       doorTarget = 0.28;
       after(950, () => {
         if (phase !== "DOOR_OPENING") return;
@@ -716,7 +704,7 @@
       });
     } else {
       doorTarget = 1;
-      const ms = doorStyle === "rusty" ? 1900 : doorStyle === "dreamcore" ? 1500 : 1050;
+      const ms = doorStyle === "rusty" ? 1850 : doorStyle === "dreamcore" ? 1450 : 1020;
       after(ms, () => {
         if (phase === "DOOR_OPENING") onOpened();
       });
@@ -725,10 +713,8 @@
 
   function enterOpenPhase() {
     phase = "OPEN";
-    openElapsed = 0;
-    openLimit = currentScene.kind === "threat" ? 4800 : 7200;
+    const openLimit = currentScene.kind === "threat" ? 4800 : 7200;
 
-    // Ensure native video is actively playing
     const p = sceneVideoEl.play();
     if (p && p.catch) p.catch(() => {});
 
@@ -739,7 +725,6 @@
     after(openLimit, () => {
       if (phase !== "OPEN") return;
       if (holdOpenRequested && currentScene.kind !== "threat") {
-        // Player deliberately held Open (開): grant extra calm Ma time
         holdOpenRequested = false;
         after(3600, () => {
           if (phase === "OPEN") resolveOpenOutcome(false);
@@ -751,36 +736,29 @@
   }
 
   function resolveOpenOutcome(playerClosedEarly) {
-    if (phase !== "OPEN") return;
+    if (phase !== "OPEN" && phase !== "DOOR_OPENING") return;
     if (threatResolved) return;
     threatResolved = true;
 
     if (currentScene.kind === "threat" && !playerClosedEarly) {
-      // Failed to close in time on hostile entity -> shock + plunge deeper into Abyss
       triggerThreatBreach();
       return;
     }
 
     if (currentScene.kind === "threat" && playerClosedEarly) {
-      // Successfully locked out threat
-      if (closePressCount >= 3) {
-        state.abyss += 0.9;
-      } else {
-        state.calm += 0.6;
-      }
+      if (closePressCount >= 3) state.abyss += 0.9;
+      else state.calm += 0.6;
       closeDoors(() => {
-        // Outside slam & frosted handprint on glass!
         glassImpactEl.classList.add("hit");
         glassFrostEl.classList.add("visible");
         if (window.YomiAudio && window.YomiAudio.playOutsideSlam) window.YomiAudio.playOutsideSlam();
         after(420, () => glassImpactEl.classList.remove("hit"));
-        after(1200, nextRideStep);
+        after(1150, nextRideStep);
       });
       return;
     }
 
     if ((currentScene.kind === "rescue" || currentScene.kind === "guest") && !playerClosedEarly) {
-      // Peaceful human / guest stepped aboard: cinematic shadow sweep + close breathing (0% 2D cutout PNG!)
       state.rescuedCount += 1;
       state.passengerAboard = true;
       state.upper += 1.2;
@@ -796,13 +774,12 @@
           after(900, () => window.YomiAudio.playBehindBreath(0.35));
         }
       }
-      updatePanelLeds();
+      updatePanelIndicators();
       updateMirrorVisuals();
       closeDoors(() => nextRideStep());
       return;
     }
 
-    // Calm / ominous room: gentle close
     if (!playerClosedEarly) state.calm += 0.4;
     closeDoors(() => nextRideStep());
   }
@@ -811,7 +788,7 @@
     phase = "SHOCK";
     clearAllTimers();
     state.abyss += 1.8;
-    state.ritualStep = 0; // Hostile breach breaks the Isekai ritual!
+    state.ritualStep = 0;
     state.calm = Math.max(0, state.calm - 1.0);
     jumpscareImgEl.src = currentScene.id === "impostor_smile"
       ? "assets/cutouts/jumpscare_impostor.jpg"
@@ -829,7 +806,7 @@
     phase = "DOOR_CLOSING";
     if (window.YomiAudio && window.YomiAudio.playDoorSlide) window.YomiAudio.playDoorSlide(true);
     doorTarget = 0;
-    after(980, () => {
+    after(960, () => {
       if (phase === "DOOR_CLOSING") onClosed();
     });
   }
@@ -856,8 +833,7 @@
     if (window.YomiAudio && window.YomiAudio.playDreamcoreChime) window.YomiAudio.playDreamcoreChime();
     saveState();
 
-    // Let player drink in the open ending video world for 2.2s, then show crisp readable ending card
-    after(2200, () => {
+    after(2100, () => {
       if (phase !== "ENDING") return;
       endingTitleEl.textContent = ending.title;
       endingSubEl.textContent = ending.sub;
@@ -865,10 +841,9 @@
     });
   }
 
-  endingOverlayEl.addEventListener("click", () => {
+  bindTap(endingOverlayEl, () => {
     if (phase !== "ENDING") return;
     endingOverlayEl.classList.add("hidden");
-    // Seamless endless dream continuation (keep unlocked endings on map, soften axes for next journey)
     state.upper = 0;
     state.abyss = 0;
     state.mirror = 0;
@@ -884,7 +859,7 @@
   function pressOpenBtn() {
     if (phase === "TITLE" || phase === "RESETTING" || phase === "ENDING") return;
     btnOpenEl.classList.add("pressed");
-    after(180, () => btnOpenEl.classList.remove("pressed"));
+    after(190, () => btnOpenEl.classList.remove("pressed"));
     if (window.YomiAudio && window.YomiAudio.playButtonClick) window.YomiAudio.playButtonClick();
 
     if (phase === "OPEN") {
@@ -892,7 +867,6 @@
       state.calm += 0.4;
       saveState();
     } else if (phase === "DOOR_CLOSING") {
-      // Re-open door cleanly!
       clearAllTimers();
       openDoors(() => enterOpenPhase());
     }
@@ -901,54 +875,52 @@
   function pressCloseBtn() {
     if (phase === "TITLE" || phase === "RESETTING" || phase === "ENDING") return;
     btnCloseEl.classList.add("pressed");
-    after(180, () => btnCloseEl.classList.remove("pressed"));
+    after(190, () => btnCloseEl.classList.remove("pressed"));
     if (window.YomiAudio && window.YomiAudio.playButtonClick) window.YomiAudio.playButtonClick();
 
-    if (phase === "OPEN") {
+    if (phase === "OPEN" || phase === "DOOR_OPENING") {
       closePressCount += 1;
-      // Living door sensor bounce once on "bounce" style doors -> requires second firm press!
-      if (doorStyle === "bounce" && !bounceTriggered) {
+      if (phase === "OPEN" && doorStyle === "bounce" && !bounceTriggered) {
         bounceTriggered = true;
         if (window.YomiAudio && window.YomiAudio.playSensorBounce) window.YomiAudio.playSensorBounce();
         doorTarget = 0.42;
         after(260, () => { doorTarget = 1; });
         return;
       }
+      clearAllTimers();
       resolveOpenOutcome(true);
     }
   }
 
-  btnOpenEl.addEventListener("click", pressOpenBtn);
-  btnCloseEl.addEventListener("click", pressCloseBtn);
-
+  bindTap(btnOpenEl, pressOpenBtn);
+  bindTap(btnCloseEl, pressCloseBtn);
   floorBtnEls.forEach((btn) => {
-    btn.addEventListener("click", () => handleFloorPress(btn.dataset.floor));
+    bindTap(btn, () => handleFloorPress(btn.dataset.floor));
   });
 
   // ---------- EMERGENCY LEVER = 100% COMPLETE FULL RESET (非常用 · 非常復帰) ----------
   function triggerEmergencyFullReset() {
-    if (phase === "RESETTING") return;
+    if (phase === "RESETTING" || phase === "TITLE") return;
     phase = "RESETTING";
     clearAllTimers();
 
-    leverBtnEl.classList.add("pulled");
+    wallRightEl.classList.add("lever-pulled");
     if (window.YomiAudio) {
       if (window.YomiAudio.playLeverClank) window.YomiAudio.playLeverClank();
       if (window.YomiAudio.playCeilingOutage) window.YomiAudio.playCeilingOutage();
       if (window.YomiAudio.stopAmbience) window.YomiAudio.stopAmbience();
     }
 
-    after(320, () => {
+    after(340, () => {
       blackoutResetEl.classList.add("active");
     });
 
-    after(1150, () => {
-      // Wipe EVERYTHING completely back to initial fresh state
+    after(1180, () => {
       try { localStorage.removeItem(SAVE_KEY); } catch {}
       state = freshState();
       saveState();
 
-      leverBtnEl.classList.remove("pulled");
+      wallRightEl.classList.remove("lever-pulled");
       endingOverlayEl.classList.add("hidden");
       jumpscareLayerEl.classList.add("hidden");
       dreamClipLayerEl.classList.add("hidden");
@@ -957,7 +929,7 @@
       dreamcoreBloomEl.classList.remove("active");
       setDoorsPosition(0);
       updateMood();
-      updatePanelLeds();
+      updatePanelIndicators();
       updateFloorButtonGlows();
       updateMirrorVisuals();
       drawShaftMap();
@@ -968,9 +940,9 @@
     });
   }
 
-  leverBtnEl.addEventListener("click", triggerEmergencyFullReset);
+  bindTap(leverBtnEl, triggerEmergencyFullReset);
 
-  // ---------- Left Wall High-DPI Orthogonal Japanese Shaft Map ----------
+  // ---------- Left Wall Orthogonal Japanese Shaft Map ----------
   function drawShaftMap() {
     const ctx = shaftCanvasEl.getContext("2d");
     if (!ctx) return;
@@ -978,10 +950,9 @@
     const H = shaftCanvasEl.height;
 
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#070b0d";
+    ctx.fillStyle = "#06090a";
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle schematic grid
     ctx.strokeStyle = "rgba(110, 145, 138, 0.08)";
     ctx.lineWidth = 1;
     for (let x = 40; x < W; x += 40) {
@@ -1001,7 +972,6 @@
     const rowY = (r) => 92 + r * 82;
     const shaftX = (id) => (shafts.find((s) => s.id === id) || shafts[0]).x;
 
-    // Floor horizontal guide ticks & labels
     ctx.font = "600 17px 'Courier New', 'Noto Sans JP', monospace";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -1009,47 +979,31 @@
       const y = rowY(r);
       ctx.strokeStyle = r === 2 ? "rgba(165, 225, 240, 0.22)" : "rgba(130, 155, 150, 0.12)";
       ctx.lineWidth = r === 2 ? 1.5 : 1;
-      ctx.beginPath();
-      ctx.moveTo(76, y);
-      ctx.lineTo(W - 24, y);
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.moveTo(76, y); ctx.lineTo(W - 24, y); ctx.stroke();
       ctx.fillStyle = r <= 2 ? "rgba(175, 232, 248, 0.85)" : r === 8 ? "rgba(235, 92, 76, 0.9)" : "rgba(182, 200, 195, 0.72)";
       ctx.fillText(rowLabels[r], 66, y);
     }
 
-    // Horizontal orthogonal cross-tunnels (for surreal lateral ◀ / ▶ rides)
-    const crossRows = [3, 4, 5, 6];
     ctx.strokeStyle = "rgba(150, 175, 170, 0.22)";
     ctx.lineWidth = 3;
-    for (const r of crossRows) {
-      ctx.beginPath();
-      ctx.moveTo(shaftX("A"), rowY(r));
-      ctx.lineTo(shaftX("D"), rowY(r));
-      ctx.stroke();
+    for (const r of [3, 4, 5, 6]) {
+      ctx.beginPath(); ctx.moveTo(shaftX("A"), rowY(r)); ctx.lineTo(shaftX("D"), rowY(r)); ctx.stroke();
     }
 
-    // Vertical shaft rails
     for (const s of shafts) {
       const topR = s.id === "A" ? 0 : s.id === "D" ? 2 : 3;
       const botR = s.id === "B" ? 8 : 7;
       ctx.strokeStyle = s.color;
       ctx.globalAlpha = 0.34;
       ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(s.x, rowY(topR));
-      ctx.lineTo(s.x, rowY(botR));
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s.x, rowY(topR)); ctx.lineTo(s.x, rowY(botR)); ctx.stroke();
       ctx.globalAlpha = 1;
-
-      // Shaft header
       ctx.font = "700 18px 'Noto Sans JP', sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = s.color;
       ctx.fillText(s.label, s.x, 42);
     }
 
-    // LSD-style fading orthogonal route history (strictly 90° L-bends!)
     const hist = state.history || [];
     for (let i = 1; i < hist.length; i++) {
       const a = hist[i - 1];
@@ -1070,17 +1024,15 @@
       ctx.stroke();
     }
 
-    // 4 Reachable Destination / Ending Nodes with live progress rings
     const goals = [
-      { id: "dreamcore",  name: "白昼夢", x: shaftX("A"), y: rowY(0), color: "#9ee8ff", prog: Math.min(1, state.upper / 4.5) },
-      { id: "abyss",      name: "深淵",   x: shaftX("B"), y: rowY(8), color: "#ff5544", prog: Math.min(1, state.abyss / 5.5) },
-      { id: "mirror",     name: "鏡界",   x: shaftX("C"), y: rowY(5), color: "#ffbe58", prog: Math.min(1, state.mirror / 5.0) },
-      { id: "returnWorld",name: "現世",   x: shaftX("D"), y: rowY(2), color: "#a6ffd0", prog: Math.min(1, state.ritualStep / 5.0) },
+      { id: "dreamcore",   name: "白昼夢", x: shaftX("A"), y: rowY(0), color: "#9ee8ff", prog: Math.min(1, state.upper / 4.5) },
+      { id: "abyss",       name: "深淵",   x: shaftX("B"), y: rowY(8), color: "#ff5544", prog: Math.min(1, state.abyss / 5.5) },
+      { id: "mirror",      name: "鏡界",   x: shaftX("C"), y: rowY(5), color: "#ffbe58", prog: Math.min(1, state.mirror / 5.0) },
+      { id: "returnWorld", name: "現世",   x: shaftX("D"), y: rowY(2), color: "#a6ffd0", prog: Math.min(1, state.ritualStep / 5.0) },
     ];
 
     for (const g of goals) {
       const unlocked = state.endingsUnlocked.includes(g.id);
-      // Outer progress arc
       ctx.beginPath();
       ctx.arc(g.x, g.y, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.06, g.prog));
       ctx.strokeStyle = g.color;
@@ -1101,7 +1053,6 @@
       ctx.fillText(unlocked ? "済" : g.name, g.x, g.y + 1);
     }
 
-    // Current elevator car glowing beacon
     const cx = shaftX(state.shaft);
     const cy = rowY(state.row);
     const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 24);
@@ -1114,19 +1065,17 @@
     ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
   }
 
-  // ---------- 60 FPS Animation Loop (Smooth Doors + Shaft Scroll) ----------
+  // ---------- 60 FPS Animation Loop ----------
   function tick(ts) {
     const dt = lastRafTs ? Math.min(0.05, (ts - lastRafTs) / 1000) : 0.016;
     lastRafTs = ts;
 
-    // Smooth door leaf interpolation
     if (Math.abs(doorTarget - doorGap) > 0.002) {
       const speed = doorStyle === "rusty" ? 0.85 : doorStyle === "dreamcore" ? 1.15 : 1.75;
       const step = Math.sign(doorTarget - doorGap) * Math.min(Math.abs(doorTarget - doorGap), dt * speed);
       setDoorsPosition(doorGap + step);
     }
 
-    // Scrolling concrete shaft behind door glass
     if (phase === "RIDING") {
       if (shaftSpeed !== 0) {
         shaftOffsetY = (shaftOffsetY + shaftSpeed * dt) % 1024;
@@ -1138,22 +1087,23 @@
       }
     }
 
-    rafId = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
 
   // ---------- Start Screen Entry ----------
   function startGame() {
     if (phase !== "TITLE") return;
+    phase = "ENTERING";
     titleScreenEl.classList.add("entering");
     if (introAudioEl) { try { introAudioEl.pause(); } catch {} }
     if (window.YomiAudio && window.YomiAudio.init) {
       try { window.YomiAudio.init(); } catch {}
     }
-    after(760, () => {
+    after(720, () => {
       titleScreenEl.classList.add("hidden");
       setWall(1, false);
       updateMood();
-      updatePanelLeds();
+      updatePanelIndicators();
       updateFloorButtonGlows();
       updateMirrorVisuals();
       drawShaftMap();
@@ -1161,13 +1111,13 @@
     });
   }
 
+  titleScreenEl.addEventListener("pointerup", startGame);
   titleScreenEl.addEventListener("click", startGame);
   if (titleVideoEl) {
     const p = titleVideoEl.play();
     if (p && p.catch) p.catch(() => {});
   }
 
-  // Pause/resume cleanly on Android backgrounding
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       if (window.YomiAudio && window.YomiAudio.pauseAll) window.YomiAudio.pauseAll();
@@ -1181,11 +1131,9 @@
     }
   });
 
-  // Start RAF loop
-  rafId = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
 
-  // Clean verification & inspection API
-  window.__YOMI_V5__ = {
+  window.__YOMI_V51__ = {
     getState: () => ({ ...state, phase, currentWall, doorGap, currentSceneId: currentScene.id, videoSrc: sceneVideoEl.getAttribute("src"), videoTime: sceneVideoEl.currentTime, videoPaused: sceneVideoEl.paused }),
     startGame,
     setWall: (w) => setWall(w, false),
@@ -1193,6 +1141,7 @@
     pressOpen: pressOpenBtn,
     pressClose: pressCloseBtn,
     pullEmergencyLever: triggerEmergencyFullReset,
+    setLeverPulledForShot: (pulled) => wallRightEl.classList.toggle("lever-pulled", !!pulled),
     fastRide: (ms = 500) => startRide(ms),
     setDoorsForShot: (g) => { doorTarget = g; setDoorsPosition(g); },
     forceEnding: (id) => { if (ENDINGS[id]) { loadSceneVideo(ENDINGS[id].video); setDoorsPosition(1); showEnding(ENDINGS[id]); } },

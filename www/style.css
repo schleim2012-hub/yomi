@@ -1,12 +1,14 @@
 /* ============================================================
-   YOMI v5.0 — Photorealistic Japanese Psychological Horror
-   Waterproof 2D Stacking (0% Door/Panel Overlap on Android WebView)
+   YOMI v5.1 — Authentic 35mm Japanese Psychological Horror
+   0% Fake CSS Buttons · 0% Fake CSS Lever · 100% Photorealistic
+   Waterproof Android WebView Touch & Exact Aspect-Locked Hitboxes
    ============================================================ */
 *, *::before, *::after {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 html, body {
@@ -15,44 +17,40 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #020304;
+  background: #030404;
   color: #dce3e0;
   font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
-  touch-action: pan-x;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .app {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #020304;
+  background: #030404;
+  overflow: hidden;
 }
 
 .stage {
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  max-width: calc(100vh * 0.5625);
-  max-height: calc(100vw * 1.7778);
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #040607;
+  background: #030404;
+  touch-action: none;
 }
 
-@media (max-aspect-ratio: 9/15) {
-  .stage {
-    max-width: 100vw;
-    max-height: 100vh;
-  }
-}
-
-/* ---------- 3-Wall Horizontal Cabin Pan (Zero preserve-3d Video Z-Fighting!) ---------- */
+/* ---------- 3-Wall Horizontal Cabin Pan ---------- */
 .cabin-viewport {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #040506;
+  background: #030404;
+  touch-action: none;
 }
 
 .cabin-track {
@@ -67,7 +65,7 @@ html, body {
 }
 
 .cabin-track.snapping {
-  transition: transform 0.36s cubic-bezier(0.22, 0.72, 0.25, 1);
+  transition: transform 0.34s cubic-bezier(0.22, 0.72, 0.25, 1);
 }
 
 .cabin-wall {
@@ -75,9 +73,25 @@ html, body {
   width: 33.3333%;
   height: 100%;
   flex: 0 0 33.3333%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   isolation: isolate;
-  background: #050708;
+  background: linear-gradient(180deg, #070807 0%, #030404 16%, #030404 84%, #050606 100%);
+}
+
+/* Aspect-locked 9:16 coordinate plane: guarantees 0% distortion & pixel-exact hitboxes on ALL Android screens (412x915, 360x800, 390x844) */
+.wall-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  max-height: 100%;
+  max-width: calc(100vh * 0.5625);
+  max-width: calc(100dvh * 0.5625);
+  overflow: hidden;
+  background: #040505;
+  box-shadow: 0 0 42px rgba(0, 0, 0, 0.95);
 }
 
 .wall-bg {
@@ -85,97 +99,92 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   pointer-events: none;
   z-index: 1;
+}
+
+.wall-bg-down {
+  opacity: 0;
+  z-index: 2;
+  transition: opacity 0.07s linear;
+}
+.wall-right.lever-pulled .wall-bg-down {
+  opacity: 1;
 }
 
 .wall-seam {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 24px;
+  width: 22px;
   pointer-events: none;
   z-index: 25;
 }
 .seam-right {
   right: 0;
-  background: linear-gradient(270deg, rgba(0,0,0,0.92) 0%, rgba(70,84,82,0.18) 45%, transparent 100%);
+  background: linear-gradient(270deg, rgba(0,0,0,0.92) 0%, rgba(65,78,74,0.16) 45%, transparent 100%);
 }
 .seam-left {
   left: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(70,84,82,0.18) 45%, transparent 100%);
+  background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(65,78,74,0.16) 45%, transparent 100%);
 }
 
-/* ---------- Subtle Atmospheric Mood Shifts (Never Painted/Fake!) ---------- */
+/* ---------- Subtle 35mm Atmospheric Mood Grading ---------- */
 .stage[data-mood="abyss"] .cabin-frame,
 .stage[data-mood="abyss"] .wall-bg {
-  filter: contrast(1.09) brightness(0.84) saturate(0.85);
+  filter: contrast(1.08) brightness(0.84) saturate(0.85);
 }
 .stage[data-mood="dreamcore"] .cabin-frame,
 .stage[data-mood="dreamcore"] .wall-bg {
-  filter: brightness(1.12) contrast(0.96) saturate(0.92);
+  filter: brightness(1.10) contrast(0.96) saturate(0.92);
 }
 .stage[data-mood="mirror"] .cabin-frame,
 .stage[data-mood="mirror"] .wall-bg {
-  filter: contrast(1.06) hue-rotate(-8deg) saturate(0.95);
+  filter: contrast(1.06) hue-rotate(-6deg) saturate(0.95);
 }
 .stage[data-mood="return"] .cabin-frame,
 .stage[data-mood="return"] .wall-bg {
-  filter: brightness(1.15) contrast(1.02) saturate(1.05);
+  filter: brightness(1.12) contrast(1.02) saturate(1.04);
 }
 
 /* ============================================================
-   FRONT WALL — WATERPROOF LAYERING
-   #door-opening (z:2) -> #cabin-frame (z:10) -> #led-transom (z:15) -> #control-panel (z:20)
-   Doorway exact bbox in cabin_front_v5.png (720x1280):
-   left: 26.528%, top: 20.0%, width: 45.417%, height: 63.125% (right edge: 71.945%)
-   Control Panel starts at left: 77.2% -> 5.25% CLEARANCE!
+   FRONT WALL — STRICT PHOTOGRAPHED HARDWARE LAYERING
+   #door-opening (z:2) -> #cabin-frame (z:10) -> #led-transom (z:15) -> #panel-hitboxes (z:20)
    ============================================================ */
 .door-opening {
   position: absolute;
-  left: 26.528%;
-  top: 20.0%;
-  width: 45.417%;
-  height: 63.125%;
   z-index: 2;
   overflow: hidden;
   clip-path: inset(0);
   -webkit-clip-path: inset(0);
-  background: #020304;
+  background: #020303;
+  pointer-events: none;
 }
 
-.scene-video {
+.scene-video,
+.scene-video-preload {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   z-index: 1;
+  background: #020303;
   opacity: 0;
-  transition: opacity 0.16s ease-out;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
 }
 .scene-video.video-ready {
   opacity: 1;
 }
-
 .scene-video-preload {
-  position: absolute;
-  left: -9999px;
-  top: -9999px;
-  width: 2px;
-  height: 2px;
-  opacity: 0.01;
-  pointer-events: none;
+  opacity: 0 !important;
+  z-index: 0;
 }
-
 video::-webkit-media-controls,
-video::-webkit-media-controls-enclosure,
-video::-webkit-media-controls-panel,
-video::-webkit-media-controls-play-button,
 video::-webkit-media-controls-start-playback-button {
   display: none !important;
-  opacity: 0 !important;
   -webkit-appearance: none !important;
 }
 
@@ -184,8 +193,9 @@ video::-webkit-media-controls-start-playback-button {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s ease;
+  mix-blend-mode: multiply;
+  opacity: 0.24;
+  background: radial-gradient(circle at 50% 44%, transparent 32%, rgba(4, 10, 8, 0.85) 100%);
 }
 
 .corridor-vignette {
@@ -193,7 +203,7 @@ video::-webkit-media-controls-start-playback-button {
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: radial-gradient(ellipse 72% 76% at 50% 48%, transparent 44%, rgba(2, 4, 5, 0.52) 84%, rgba(1, 2, 3, 0.86) 100%);
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.9), inset 0 18px 28px rgba(0, 0, 0, 0.72);
 }
 
 .shaft-scroll,
@@ -204,28 +214,26 @@ video::-webkit-media-controls-start-playback-button {
   opacity: 0;
   pointer-events: none;
   background-image: url("assets/shaft_wall.jpg");
-  transition: opacity 0.24s ease;
-}
-.shaft-scroll {
-  background-repeat: repeat-y;
   background-size: 100% auto;
-}
-.shaft-scroll-h {
-  background-repeat: repeat-x;
-  background-size: auto 100%;
-  filter: contrast(1.12) brightness(0.75);
+  background-repeat: repeat;
+  filter: brightness(0.42) contrast(1.22);
+  transition: opacity 0.25s ease;
 }
 .shaft-scroll.active,
 .shaft-scroll-h.active {
-  opacity: 1;
+  opacity: 0.95;
+}
+.shaft-scroll-h {
+  background-size: auto 100%;
+  filter: brightness(0.46) contrast(1.25) hue-rotate(-14deg);
 }
 
 .shaft-veil {
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: rgba(3, 5, 6, 0.62);
   opacity: 0;
+  background: linear-gradient(180deg, rgba(2,4,4,0.68), rgba(2,4,4,0.34), rgba(2,4,4,0.74));
   pointer-events: none;
   transition: opacity 0.25s ease;
 }
@@ -233,6 +241,7 @@ video::-webkit-media-controls-start-playback-button {
   opacity: 1;
 }
 
+/* Real photographed steel door leaves with smoky glass panes */
 .door-leaves {
   position: absolute;
   inset: 0;
@@ -244,11 +253,11 @@ video::-webkit-media-controls-start-playback-button {
 .door-leaf {
   position: absolute;
   top: 0;
-  width: 50.5%;
+  width: 50.6%;
   height: 100%;
   object-fit: fill;
-  filter: brightness(0.94) contrast(1.04) saturate(0.82);
   will-change: transform;
+  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.85));
 }
 .door-left {
   left: 0;
@@ -265,7 +274,7 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 7;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(210, 230, 224, 0.28) 0%, rgba(0,0,0,0.45) 45%, transparent 72%);
+  background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.34) 0%, rgba(160, 185, 180, 0.08) 46%, transparent 72%);
   transition: opacity 0.14s ease;
 }
 .glass-impact.hit {
@@ -278,21 +287,20 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 8;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at 52% 44%, rgba(190, 215, 212, 0.18), transparent 62%);
-  transition: opacity 0.6s ease;
+  transition: opacity 0.9s ease;
 }
 .glass-frost.visible {
   opacity: 1;
 }
 .frost-handprint {
   position: absolute;
-  left: 34%;
-  top: 32%;
-  width: 34%;
-  height: 24%;
-  border-radius: 44% 48% 36% 42%;
-  background: radial-gradient(ellipse at 50% 58%, rgba(8, 12, 14, 0.65) 0%, rgba(15, 22, 24, 0.35) 55%, transparent 78%);
-  filter: blur(5px);
+  left: 52%;
+  top: 38%;
+  width: 78px;
+  height: 112px;
+  border-radius: 42% 48% 36% 40%;
+  background: radial-gradient(ellipse at 50% 58%, rgba(210, 224, 222, 0.22) 0%, rgba(190, 206, 205, 0.09) 55%, transparent 75%);
+  filter: blur(4px);
 }
 
 .dreamcore-bloom {
@@ -301,37 +309,37 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 9;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at 50% 45%, rgba(235, 248, 255, 0.45) 0%, rgba(185, 225, 245, 0.16) 55%, transparent 80%);
-  transition: opacity 0.9s ease;
+  background: radial-gradient(circle at 50% 45%, rgba(225, 245, 255, 0.26), transparent 68%);
+  transition: opacity 1.1s ease;
 }
 .dreamcore-bloom.active {
   opacity: 1;
 }
 
-/* Threshold shadow sweep (behind cabin frame, 0% 2D cutout PNGs) */
+/* Cinematic shadow sweep when a peaceful guest steps aboard */
 .passby-veil {
   position: absolute;
   inset: 0;
   z-index: 8;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(2,3,4,0.92) 48%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.92) 45%, rgba(0,0,0,0.96) 55%, transparent 100%);
 }
 .passby-veil.sweep-left {
-  animation: shadowSweepLeft 0.95s cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+  animation: sweepLeft 0.78s cubic-bezier(0.3, 0.05, 0.2, 1) forwards;
 }
 .passby-veil.sweep-right {
-  animation: shadowSweepRight 0.95s cubic-bezier(0.25, 0.7, 0.35, 1) forwards;
+  animation: sweepRight 0.78s cubic-bezier(0.3, 0.05, 0.2, 1) forwards;
 }
-@keyframes shadowSweepLeft {
-  0% { opacity: 0; transform: translate3d(32%, 0, 0); }
-  34% { opacity: 0.9; transform: translate3d(-4%, 0, 0); }
-  100% { opacity: 0; transform: translate3d(-62%, 0, 0); }
+@keyframes sweepLeft {
+  0% { opacity: 0; transform: translateX(70%); }
+  35% { opacity: 0.94; }
+  100% { opacity: 0; transform: translateX(-75%); }
 }
-@keyframes shadowSweepRight {
-  0% { opacity: 0; transform: translate3d(-32%, 0, 0); }
-  34% { opacity: 0.9; transform: translate3d(4%, 0, 0); }
-  100% { opacity: 0; transform: translate3d(62%, 0, 0); }
+@keyframes sweepRight {
+  0% { opacity: 0; transform: translateX(-70%); }
+  35% { opacity: 0.94; }
+  100% { opacity: 0; transform: translateX(75%); }
 }
 
 .cabin-presence {
@@ -340,14 +348,14 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 9;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse 84% 76% at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.56) 100%);
-  transition: opacity 0.8s ease;
+  background: radial-gradient(ellipse at 18% 92%, rgba(0,0,0,0.58) 0%, transparent 52%);
+  transition: opacity 1.2s ease;
 }
 .cabin-presence.active {
   opacity: 1;
 }
 
-/* Photorealistic Brushed Stainless Steel Cabin Front (z:10) */
+/* Photographed 35mm cabin frame (transparent doorway cutout, engraved steel buttons baked in!) */
 .cabin-frame {
   position: absolute;
   inset: 0;
@@ -358,323 +366,182 @@ video::-webkit-media-controls-start-playback-button {
   pointer-events: none;
 }
 
-/* Authentic Japanese Recessed Transom LED Indicator (z:15) */
+/* Authentic Japanese red LED floor display inside dark smoked-glass transom */
 .led-transom {
   position: absolute;
-  left: 27.5%;
-  top: 7.4%;
-  width: 43.4%;
-  height: 7.4%;
   z-index: 15;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 50%, rgba(12, 8, 6, 0.72), rgba(4, 5, 6, 0.88));
-  border: 1px solid rgba(90, 102, 98, 0.28);
-  box-shadow: inset 0 2px 10px rgba(0,0,0,0.92);
+  font-family: "Courier New", "Noto Sans JP", monospace;
 }
 
-.led-arrow,
-.led-floor {
-  font-family: "Courier New", "Noto Sans JP", monospace;
-  font-weight: 700;
-  color: #ff4a32;
-  text-shadow: 0 0 8px rgba(255, 64, 38, 0.85), 0 0 18px rgba(255, 42, 20, 0.45);
-  letter-spacing: 0.08em;
-}
 .led-arrow {
   font-size: clamp(14px, 3.8vw, 20px);
+  color: #ff452c;
+  text-shadow: 0 0 8px rgba(255, 65, 38, 0.92), 0 0 20px rgba(255, 45, 22, 0.55);
 }
+
 .led-floor {
-  font-size: clamp(18px, 5.2vw, 27px);
+  font-size: clamp(20px, 5.6vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ff4a32;
+  text-shadow: 0 0 10px rgba(255, 65, 40, 0.95), 0 0 24px rgba(255, 38, 18, 0.58);
 }
 
 .led-transom.upward .led-arrow,
 .led-transom.upward .led-floor {
-  color: #b8eeff;
-  text-shadow: 0 0 10px rgba(165, 232, 255, 0.9), 0 0 22px rgba(110, 205, 245, 0.5);
+  color: #a6eaff;
+  text-shadow: 0 0 10px rgba(145, 232, 255, 0.92), 0 0 24px rgba(110, 212, 255, 0.5);
 }
 .led-transom.lateral .led-arrow,
 .led-transom.lateral .led-floor {
-  color: #ffbe58;
-  text-shadow: 0 0 10px rgba(255, 185, 75, 0.88), 0 0 20px rgba(255, 145, 40, 0.45);
+  color: #ffbf58;
+  text-shadow: 0 0 10px rgba(255, 188, 72, 0.92), 0 0 22px rgba(255, 155, 40, 0.5);
 }
 .led-transom.return .led-arrow,
 .led-transom.return .led-floor {
-  color: #e8fff4;
-  text-shadow: 0 0 12px rgba(210, 255, 235, 0.95);
+  color: #a6ffd0;
+  text-shadow: 0 0 10px rgba(142, 255, 198, 0.95), 0 0 24px rgba(85, 240, 165, 0.5);
 }
 .led-transom.glitch-jp .led-floor {
-  font-size: clamp(13px, 3.6vw, 18px);
-  letter-spacing: 0.14em;
+  font-size: clamp(14px, 4vw, 20px);
+  letter-spacing: 0.16em;
+  color: #ff2820;
+  text-shadow: 0 0 12px rgba(255, 28, 18, 1);
 }
 
-/* ============================================================
-   PHOTOREALISTIC JAPANESE STAINLESS-STEEL CONTROL PANEL (z:20)
-   Cleanly bolted onto solid right steel pillar (left: 77.2%, width: 20.6%)
-   0% overlap with doorway (right edge 71.945%)!
-   ============================================================ */
-.control-panel {
+/* 100% INVISIBLE PHOTOREALISTIC HARDWARE BUTTON HITBOXES (0% CSS shapes, ONLY realistic LED ring glow when lit!) */
+.panel-hitboxes {
   position: absolute;
-  left: 77.2%;
-  top: 25.5%;
-  width: 20.6%;
+  inset: 0;
   z-index: 20;
-  padding: 12px 7px 12px;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
-    linear-gradient(165deg, #2d3234 0%, #1c2022 48%, #131618 100%);
-  border: 1px solid rgba(168, 182, 178, 0.34);
-  box-shadow:
-    -3px 6px 14px rgba(0, 0, 0, 0.82),
-    inset 1px 1px 0 rgba(230, 240, 236, 0.22),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.85);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.panel-screw,
-.plaque-screw,
-.ebox-screw {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #8a9492, #202527 72%);
-  box-shadow: inset 0 1px 1px rgba(0,0,0,0.85);
   pointer-events: none;
 }
-.panel-screw.tl, .plaque-screw.tl, .ebox-screw.tl { top: 4px; left: 4px; }
-.panel-screw.tr, .plaque-screw.tr, .ebox-screw.tr { top: 4px; right: 4px; }
-.panel-screw.bl, .plaque-screw.bl, .ebox-screw.bl { bottom: 4px; left: 4px; }
-.panel-screw.br, .plaque-screw.br, .ebox-screw.br { bottom: 4px; right: 4px; }
 
-.panel-brand {
-  font-size: 9px;
-  letter-spacing: 0.28em;
-  color: rgba(196, 208, 204, 0.62);
-  text-shadow: 0 -1px 0 rgba(0,0,0,0.8);
-  padding-top: 2px;
-}
-
-.panel-leds {
-  display: flex;
-  gap: 7px;
-  margin-bottom: 2px;
-}
-.status-led {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #141819;
-  border: 1px solid rgba(110, 122, 118, 0.35);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.9);
-  transition: background 0.25s ease, box-shadow 0.25s ease;
-}
-.status-led.on {
-  background: #ffaa44;
-  box-shadow: 0 0 6px rgba(255, 170, 68, 0.9);
-}
-.status-led.on-up {
-  background: #9ae8ff;
-  box-shadow: 0 0 6px rgba(154, 232, 255, 0.95);
-}
-
-.floor-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px 5px;
-}
-
-.jp-btn {
-  position: relative;
-  border: none;
-  padding: 0;
+.hw-btn {
+  position: absolute;
   margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
   cursor: pointer;
+  pointer-events: auto;
   touch-action: manipulation;
-  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
   outline: none;
 }
 
-/* Authentic recessed Japanese round metallic floor button */
-.floor-btn {
-  aspect-ratio: 1 / 1;
-  width: 100%;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #101314, #2b3133);
-  padding: 2px;
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.85),
-    inset 0 1px 1px rgba(255, 255, 255, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.08s ease;
+.hw-door-btn {
+  border-radius: 4px;
 }
 
-.floor-btn .btn-cap {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(9px, 2.5vw, 12px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #cfd8d5;
-  background: radial-gradient(circle at 35% 30%, #3a4144 0%, #202527 65%, #15191b 100%);
-  border: 1.5px solid rgba(130, 142, 138, 0.42);
-  box-shadow: inset 0 1px 2px rgba(255,255,255,0.18), inset 0 -2px 3px rgba(0,0,0,0.75);
-  transition: all 0.16s ease;
+/* Subtle tactile LED ring glow when pressed or queued — blends naturally into the real metal ring! */
+.hw-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  transition: opacity 0.12s ease;
 }
 
-.floor-btn:active {
-  transform: scale(0.93);
+.hw-btn.pressed::after {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 210, 130, 0.48) 18%, rgba(255, 145, 50, 0.65) 58%, transparent 76%);
 }
 
-.floor-btn.lit .btn-cap {
-  color: #fff4df;
-  border-color: #ff9c38;
-  background: radial-gradient(circle at 38% 32%, #594025 0%, #2d2014 70%, #1a120a 100%);
-  box-shadow:
-    0 0 9px rgba(255, 148, 48, 0.78),
-    inset 0 0 7px rgba(255, 180, 90, 0.55);
+.hw-btn.lit::after {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 175, 85, 0.25) 28%, rgba(255, 128, 40, 0.85) 58%, transparent 76%);
+  box-shadow: 0 0 12px rgba(255, 130, 42, 0.72);
 }
 
-.floor-btn.lit-up .btn-cap {
-  color: #effcff;
-  border-color: #8ee5ff;
-  background: radial-gradient(circle at 38% 32%, #2b4a56 0%, #162830 72%, #0d191e 100%);
-  box-shadow:
-    0 0 10px rgba(135, 226, 255, 0.85),
-    inset 0 0 7px rgba(175, 238, 255, 0.52);
+.hw-btn.lit-up::after {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(165, 238, 255, 0.26) 28%, rgba(115, 224, 255, 0.85) 58%, transparent 76%);
+  box-shadow: 0 0 12px rgba(115, 224, 255, 0.75);
 }
 
-.floor-btn.lit-ritual .btn-cap {
-  color: #f4fff9;
-  border-color: #b5ffd8;
-  box-shadow:
-    0 0 10px rgba(175, 255, 215, 0.85),
-    inset 0 0 6px rgba(190, 255, 225, 0.55);
-}
-
-.panel-divider {
-  width: 86%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(165, 178, 174, 0.34), transparent);
-  margin: 2px 0;
-}
-
-/* Authentic Japanese Open (開) & Close (閉) Brushed Steel Keys */
-.door-btn-row {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-
-.door-btn {
-  height: 44px;
-  border-radius: 3px;
-  background: linear-gradient(160deg, #4b5255 0%, #2c3235 55%, #1d2123 100%);
-  border: 1px solid rgba(185, 198, 194, 0.45);
-  box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.65);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  color: #e2ebe8;
-  transition: transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-}
-
-.door-sym {
-  font-size: 9px;
-  letter-spacing: -0.04em;
-  color: rgba(226, 236, 232, 0.88);
-  line-height: 1;
-}
-.door-kanji {
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.05;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.85);
-}
-
-.door-btn:active,
-.door-btn.pressed {
-  transform: scale(0.94);
-  border-color: #ffab4a;
-  box-shadow:
-    0 0 11px rgba(255, 165, 65, 0.78),
-    inset 0 0 8px rgba(255, 195, 110, 0.48);
-  color: #fff6e6;
+.hw-btn.lit-ritual::after {
+  opacity: 1;
+  background: radial-gradient(circle, rgba(165, 255, 208, 0.28) 28%, rgba(92, 245, 168, 0.88) 58%, transparent 76%);
+  box-shadow: 0 0 12px rgba(92, 245, 168, 0.75);
 }
 
 /* ============================================================
-   LEFT WALL — BACKLIT JAPANESE SHAFT SYSTEM PLAQUE (地下昇降路系統図)
+   LEFT WALL — RECESSED GLASS SHAFT SYSTEM PLAQUE (地下昇降路系統図)
    ============================================================ */
 .shaft-plaque {
   position: absolute;
   left: 7%;
+  right: 7%;
   top: 7.5%;
-  width: 86%;
-  height: 85%;
-  z-index: 5;
-  padding: 12px 10px 10px;
-  border-radius: 4px;
-  background: linear-gradient(165deg, #252a2c 0%, #161a1c 55%, #0e1113 100%);
-  border: 1.5px solid rgba(162, 178, 174, 0.34);
-  box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.88),
-    inset 0 1px 0 rgba(235, 244, 240, 0.18);
+  bottom: 7.5%;
+  z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  padding: 12px 11px 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(18, 22, 21, 0.94), rgba(10, 13, 13, 0.97));
+  border: 2px solid rgba(115, 126, 120, 0.34);
+  box-shadow:
+    inset 0 2px 12px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(205, 218, 210, 0.14),
+    0 12px 32px rgba(0, 0, 0, 0.86);
 }
+
+.plaque-bezel-screw {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #7e8680, #232725 70%);
+  box-shadow: inset 0 1px 1px rgba(0,0,0,0.85);
+}
+.plaque-bezel-screw.tl { top: 6px; left: 6px; }
+.plaque-bezel-screw.tr { top: 6px; right: 6px; }
+.plaque-bezel-screw.bl { bottom: 6px; left: 6px; }
+.plaque-bezel-screw.br { bottom: 6px; right: 6px; }
 
 .plaque-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 2px 6px;
-  border-bottom: 1px solid rgba(155, 175, 170, 0.22);
+  padding: 2px 8px 8px;
+  border-bottom: 1px solid rgba(135, 154, 146, 0.18);
 }
 
 .plaque-title {
-  font-size: clamp(12px, 3.5vw, 15px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #cfdcd8;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(204, 216, 210, 0.86);
 }
 
 .plaque-run {
   font-family: "Courier New", monospace;
   font-size: 11px;
-  letter-spacing: 0.12em;
-  color: #e88e4a;
+  letter-spacing: 0.14em;
+  color: rgba(235, 155, 92, 0.84);
 }
 
 .plaque-glass {
   position: relative;
   flex: 1;
-  width: 100%;
+  margin-top: 8px;
   border-radius: 2px;
   overflow: hidden;
-  background: #080c0e;
-  border: 1px solid rgba(120, 140, 136, 0.3);
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.9);
+  background: #06090a;
+  border: 1px solid rgba(105, 122, 116, 0.24);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.92);
 }
 
 #shaft-map-canvas {
@@ -687,20 +554,21 @@ video::-webkit-media-controls-start-playback-button {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(128deg, rgba(220, 245, 240, 0.07) 0%, transparent 34%, transparent 72%, rgba(0,0,0,0.32) 100%);
+  background: linear-gradient(128deg, rgba(215, 232, 224, 0.08) 0%, transparent 34%, transparent 72%, rgba(0,0,0,0.28) 100%);
 }
 
 .plaque-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 6px 0;
+  padding: 8px 6px 2px;
 }
 
 .plaque-maint {
+  font-family: "Courier New", "Noto Sans JP", monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
-  color: rgba(168, 184, 178, 0.58);
+  color: rgba(164, 180, 174, 0.56);
 }
 
 .plaque-ritual-dots {
@@ -708,28 +576,23 @@ video::-webkit-media-controls-start-playback-button {
   gap: 5px;
 }
 .plaque-ritual-dots i {
+  display: block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #171c1e;
-  border: 1px solid rgba(135, 155, 150, 0.35);
-  transition: all 0.25s ease;
+  background: #1a2120;
+  border: 1px solid rgba(155, 175, 168, 0.24);
 }
-.plaque-ritual-dots i.done {
+.plaque-ritual-dots i.on {
   background: #9effcc;
-  border-color: #d6ffea;
-  box-shadow: 0 0 7px rgba(158, 255, 204, 0.95);
+  box-shadow: 0 0 7px rgba(140, 255, 198, 0.88);
 }
 
 /* ============================================================
-   RIGHT WALL — SCRATCHED MIRROR + REAL RED EMERGENCY LEVER (非常用 · 非常復帰)
+   RIGHT WALL — SCRATCHED MIRROR + REAL PHOTOGRAPHED RED LEVER HITBOX
    ============================================================ */
 .mirror-glass {
   position: absolute;
-  left: 7%;
-  top: 6%;
-  width: 22%;
-  height: 88%;
   z-index: 4;
   overflow: hidden;
   pointer-events: none;
@@ -739,22 +602,19 @@ video::-webkit-media-controls-start-playback-button {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.6s ease;
-  mix-blend-mode: multiply;
+  transition: opacity 0.8s ease;
 }
 .mirror-anomaly.visible {
-  opacity: 0.92;
+  opacity: 1;
 }
 .mirror-shadow-figure {
   position: absolute;
   left: 8%;
-  top: 22%;
-  width: 84%;
+  bottom: 0;
+  width: 78%;
   height: 68%;
-  background:
-    radial-gradient(ellipse 36% 18% at 50% 18%, rgba(2, 4, 5, 0.92) 0%, rgba(4, 7, 8, 0.58) 64%, transparent 84%),
-    radial-gradient(ellipse 74% 56% at 50% 62%, rgba(2, 4, 5, 0.88) 0%, rgba(5, 8, 10, 0.5) 60%, transparent 86%);
-  filter: blur(4px);
+  background: radial-gradient(ellipse at 50% 24%, rgba(2, 4, 5, 0.92) 0%, rgba(2, 4, 5, 0.86) 28%, transparent 66%);
+  filter: blur(7px);
 }
 
 .mirror-breath {
@@ -764,131 +624,34 @@ video::-webkit-media-controls-start-playback-button {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transition: opacity 0.9s ease;
+  background: radial-gradient(circle at 50% 48%, rgba(205, 218, 214, 0.14) 0%, transparent 62%);
+  transition: opacity 1.1s ease;
 }
 .mirror-breath.visible {
-  opacity: 0.78;
+  opacity: 1;
 }
 .mirror-kanji {
-  writing-mode: vertical-rl;
-  font-size: clamp(20px, 5.5vw, 28px);
-  letter-spacing: 0.25em;
-  color: rgba(215, 232, 228, 0.52);
-  text-shadow: 0 0 12px rgba(190, 220, 215, 0.35);
+  font-size: clamp(26px, 7.5vw, 38px);
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  color: rgba(218, 232, 228, 0.56);
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.72);
   filter: blur(0.6px);
 }
 
-/* Industrial Japanese Steel Emergency Reset Box (100% crisp Japanese, 0% AI gibberish!) */
-.emergency-box {
+/* 100% invisible hitbox directly over the photographed red metal emergency lever */
+.hw-lever-hitbox {
   position: absolute;
-  left: 44%;
-  top: 26%;
-  width: 43%;
-  padding: 18px 14px 16px;
-  z-index: 12;
-  border-radius: 5px;
-  background:
-    repeating-linear-gradient(180deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px),
-    linear-gradient(155deg, #636967 0%, #444948 48%, #2c3030 100%);
-  border: 1.5px solid rgba(196, 206, 202, 0.42);
-  box-shadow:
-    -6px 12px 26px rgba(0, 0, 0, 0.86),
-    inset 1px 1px 0 rgba(235, 242, 238, 0.32),
-    inset -2px -2px 4px rgba(0, 0, 0, 0.65);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.ebox-header {
-  font-size: clamp(20px, 5.8vw, 27px);
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
-  color: #8f1a16;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
-  line-height: 1.1;
-}
-
-.ebox-sub {
-  font-size: clamp(11px, 3.2vw, 13px);
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  padding: 2px 10px;
-  color: #e6ebe8;
-  background: #7b1814;
-  border-radius: 2px;
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.55);
-}
-
-.lever-slot {
-  position: relative;
-  width: 78px;
-  height: 150px;
-  margin: 8px 0 4px;
-  border: 2px solid #1e2223;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #060809 0%, #101415 55%, #07090a 100%);
-  box-shadow:
-    inset 0 6px 14px rgba(0,0,0,0.95),
-    0 1px 0 rgba(255,255,255,0.25);
+  z-index: 20;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   touch-action: manipulation;
-  padding: 0;
-}
-
-.lever-track {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  bottom: 14px;
-  width: 14px;
-  transform: translateX(-50%);
-  border-radius: 7px;
-  background: #020304;
-  box-shadow: inset 0 0 8px rgba(0,0,0,1);
-}
-
-.lever-arm {
-  position: absolute;
-  left: 50%;
-  top: 22px;
-  width: 28px;
-  height: 68px;
-  transform: translateX(-50%) translateY(0px);
-  border-radius: 5px 5px 7px 7px;
-  background: linear-gradient(90deg, #5e0e0b 0%, #a81c16 32%, #cc261f 52%, #75120e 100%);
-  border: 1px solid rgba(255, 160, 150, 0.28);
-  box-shadow:
-    0 10px 14px rgba(0,0,0,0.85),
-    inset 0 2px 3px rgba(255,200,190,0.25);
-  transition: transform 0.28s cubic-bezier(0.32, 0.9, 0.35, 1);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 5px;
-}
-
-.lever-grip {
-  width: 34px;
-  height: 16px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #4b5052 0%, #1c1f21 65%, #0c0e0f 100%);
-  border: 1px solid rgba(190, 200, 198, 0.35);
-  box-shadow: 0 3px 6px rgba(0,0,0,0.9);
-}
-
-.lever-slot.pulled .lever-arm {
-  transform: translateX(-50%) translateY(52px);
-}
-
-.ebox-foot {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #1c2020;
-  text-shadow: 0 1px 0 rgba(255,255,255,0.2);
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
 }
 
 /* ============================================================
@@ -898,7 +661,7 @@ video::-webkit-media-controls-start-playback-button {
   position: absolute;
   inset: 0;
   z-index: 30;
-  background: #010203;
+  background: #010202;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.08s linear;
@@ -947,10 +710,10 @@ video::-webkit-media-controls-start-playback-button {
   inset: -10%;
   pointer-events: none;
   z-index: 32;
-  opacity: 0.07;
+  opacity: 0.055;
   background-image:
-    repeating-radial-gradient(circle at 20% 30%, rgba(255,255,255,0.26) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 1px, transparent 1px 3px);
+    repeating-radial-gradient(circle at 20% 30%, rgba(255,255,255,0.24) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
   background-size: 6px 6px, 100% 4px;
 }
 
@@ -959,7 +722,7 @@ video::-webkit-media-controls-start-playback-button {
   inset: 0;
   pointer-events: none;
   z-index: 33;
-  background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.68) 100%);
+  background: radial-gradient(ellipse at center, transparent 54%, rgba(0, 0, 0, 0.66) 100%);
 }
 
 .dream-clip-layer {
@@ -972,6 +735,7 @@ video::-webkit-media-controls-start-playback-button {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 
 .overlay {
@@ -990,11 +754,13 @@ video::-webkit-media-controls-start-playback-button {
 .jumpscare-layer {
   z-index: 44;
   background: #000;
+  pointer-events: none;
 }
 .jumpscare-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
 }
 .jumpscare-strobe {
   position: absolute;
@@ -1009,22 +775,22 @@ video::-webkit-media-controls-start-playback-button {
 
 .ending-overlay {
   z-index: 43;
-  background: rgba(3, 5, 7, 0.84);
+  background: rgba(3, 5, 6, 0.84);
   backdrop-filter: blur(4px);
   cursor: pointer;
 }
 .ending-card {
   text-align: center;
   padding: 28px 24px;
-  border: 1px solid rgba(185, 205, 200, 0.26);
-  background: rgba(8, 12, 14, 0.88);
+  border: 1px solid rgba(185, 205, 198, 0.24);
+  background: rgba(8, 12, 13, 0.9);
   box-shadow: 0 18px 46px rgba(0,0,0,0.88);
   max-width: 86%;
 }
 .ending-tag {
   font-size: 11px;
   letter-spacing: 0.4em;
-  color: rgba(195, 212, 208, 0.65);
+  color: rgba(195, 212, 206, 0.65);
   margin-bottom: 10px;
 }
 .ending-title {
@@ -1050,11 +816,11 @@ video::-webkit-media-controls-start-playback-button {
   z-index: 50;
   cursor: pointer;
   overflow: hidden;
-  transition: opacity 0.85s ease, transform 0.85s ease;
+  transition: opacity 0.8s ease, transform 0.8s ease;
 }
 .title-screen.entering {
   opacity: 0;
-  transform: scale(1.08);
+  transform: scale(1.06);
   pointer-events: none;
 }
 .title-video {
@@ -1064,6 +830,7 @@ video::-webkit-media-controls-start-playback-button {
   height: 100%;
   object-fit: cover;
   filter: contrast(1.06) brightness(0.76);
+  pointer-events: none;
 }
 .title-scrim {
   position: absolute;
@@ -1081,4 +848,5 @@ video::-webkit-media-controls-start-playback-button {
   padding-left: 0.42em;
   color: #e4ece9;
   text-shadow: 0 0 28px rgba(0, 0, 0, 0.92), 0 0 12px rgba(170, 210, 200, 0.25);
+  pointer-events: none;
 }

@@ -63,7 +63,6 @@ public class MainActivity extends Activity {
       byte[] data = bo.toByteArray();
       int total = data.length;
 
-      // Full RFC 7233 HTTP 206 Partial Content support for Android WebView <video> streaming & seamless looping
       String range = null;
       Map<String, String> reqHeaders = req.getRequestHeaders();
       if (reqHeaders != null) {
@@ -75,30 +74,32 @@ public class MainActivity extends Activity {
         }
       }
       if (range != null && range.startsWith("bytes=") && total > 0) {
-        String spec = range.substring(6).split(",")[0].trim();
-        int dash = spec.indexOf('-');
-        int start = 0;
-        int end = total - 1;
-        if (dash >= 0) {
-          String sStart = spec.substring(0, dash).trim();
-          String sEnd = spec.substring(dash + 1).trim();
-          if (sStart.length() == 0 && sEnd.length() > 0) {
-            int suffix = Integer.parseInt(sEnd);
-            start = Math.max(0, total - suffix);
-            end = total - 1;
-          } else {
-            if (sStart.length() > 0) start = Integer.parseInt(sStart);
-            if (sEnd.length() > 0) end = Math.min(total - 1, Integer.parseInt(sEnd));
+        try {
+          String spec = range.substring(6).split(",")[0].trim();
+          int dash = spec.indexOf('-');
+          int start = 0;
+          int end = total - 1;
+          if (dash >= 0) {
+            String sStart = spec.substring(0, dash).trim();
+            String sEnd = spec.substring(dash + 1).trim();
+            if (sStart.length() == 0 && sEnd.length() > 0) {
+              int suffix = Integer.parseInt(sEnd);
+              start = Math.max(0, total - suffix);
+              end = total - 1;
+            } else {
+              if (sStart.length() > 0) start = Integer.parseInt(sStart);
+              if (sEnd.length() > 0) end = Math.min(total - 1, Integer.parseInt(sEnd));
+            }
           }
+          if (start >= 0 && start < total && end >= start) {
+            int len = end - start + 1;
+            h.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
+            h.put("Content-Length", String.valueOf(len));
+            return new WebResourceResponse(m, enc, 206, "Partial Content", h, new ByteArrayInputStream(data, start, len));
+          }
+        } catch (Exception ignored) {
+          // Fall back to full 200 OK instead of failing with 404
         }
-        if (start < 0 || start >= total || end < start) {
-          h.put("Content-Range", "bytes */" + total);
-          return new WebResourceResponse("text/plain", "utf-8", 416, "Range Not Satisfiable", h, new ByteArrayInputStream(new byte[0]));
-        }
-        int len = end - start + 1;
-        h.put("Content-Range", "bytes " + start + "-" + end + "/" + total);
-        h.put("Content-Length", String.valueOf(len));
-        return new WebResourceResponse(m, enc, 206, "Partial Content", h, new ByteArrayInputStream(data, start, len));
       }
 
       h.put("Content-Length", String.valueOf(total));
@@ -119,13 +120,22 @@ public class MainActivity extends Activity {
     }
     web = new WebView(this);
     web.setBackgroundColor(Color.parseColor("#040506"));
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    web.setVerticalScrollBarEnabled(false);
+    web.setHorizontalScrollBarEnabled(false);
+    web.setLongClickable(false);
+    web.setHapticFeedbackEnabled(false);
+
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
+    s.setUseWideViewPort(true);
+    s.setLoadWithOverviewMode(true);
+    s.setBuiltInZoomControls(false);
+    s.setDisplayZoomControls(false);
     s.setMediaPlaybackRequiresUserGesture(false);
 
-    // Eliminates Android WebView's default grey play-icon video poster
     web.setWebChromeClient(new WebChromeClient() {
       @Override public Bitmap getDefaultVideoPoster() {
         return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);

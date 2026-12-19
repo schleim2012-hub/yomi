@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#040506" />
+  <meta name="theme-color" content="#030405" />
   <title>YOMI</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
@@ -11,136 +11,113 @@
 <body>
   <div id="app" class="app">
     <div id="stage" class="stage" data-mood="normal">
-      <!-- 3-Wand-Kabine (Flache 2D-Ebenen ohne preserve-3d Video-Z-Fighting!) -->
       <div id="cabin-viewport" class="cabin-viewport">
         <div id="cabin-track" class="cabin-track">
 
-          <!-- LINKE WAND: Hinterleuchtete japanische Schacht-Systemtafel (地下昇降路系統図) -->
+          <!-- LINKE WAND: Gebürstete 35mm-Edelstahlwand mit eingelassener Schacht-Systemtafel (地下昇降路系統図) -->
           <section id="wall-left" class="cabin-wall wall-left" aria-label="地下昇降路系統図">
-            <img class="wall-bg" src="assets/wall_left_v5.jpg" alt="" draggable="false" />
-            <div class="wall-seam seam-right" aria-hidden="true"></div>
-            <div class="shaft-plaque">
-              <div class="plaque-screw tl"></div>
-              <div class="plaque-screw tr"></div>
-              <div class="plaque-screw bl"></div>
-              <div class="plaque-screw br"></div>
-              <div class="plaque-header">
-                <span class="plaque-title">地下昇降路系統図</span>
-                <span id="plaque-run" class="plaque-run">運行 01</span>
-              </div>
-              <div class="plaque-glass">
-                <canvas id="shaft-map-canvas" width="600" height="860"></canvas>
-                <div class="plaque-glare" aria-hidden="true"></div>
-              </div>
-              <div class="plaque-footer">
-                <span class="plaque-maint">保守手順：B4→B2→B10→B5→1F</span>
-                <span id="plaque-ritual-dots" class="plaque-ritual-dots" aria-hidden="true">
-                  <i></i><i></i><i></i><i></i><i></i>
-                </span>
+            <div class="wall-canvas">
+              <img class="wall-bg" src="assets/wall_left_v51.jpg" alt="" draggable="false" />
+              <div class="wall-seam seam-right" aria-hidden="true"></div>
+              <div class="shaft-plaque">
+                <div class="plaque-bezel-screw tl"></div>
+                <div class="plaque-bezel-screw tr"></div>
+                <div class="plaque-bezel-screw bl"></div>
+                <div class="plaque-bezel-screw br"></div>
+                <div class="plaque-header">
+                  <span class="plaque-title">地下昇降路系統図</span>
+                  <span id="plaque-run" class="plaque-run">運行 01</span>
+                </div>
+                <div class="plaque-glass">
+                  <canvas id="shaft-map-canvas" width="600" height="860"></canvas>
+                  <div class="plaque-glare" aria-hidden="true"></div>
+                </div>
+                <div class="plaque-footer">
+                  <span class="plaque-maint">保守手順：B4→B2→B10→B5→1F</span>
+                  <span id="plaque-ritual-dots" class="plaque-ritual-dots" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i>
+                  </span>
+                </div>
               </div>
             </div>
           </section>
 
-          <!-- FRONTWAND: Wasserdichte Schichtung (#door-opening z:2 -> #cabin-frame z:10 -> #control-panel z:20) -->
+          <!-- FRONTWAND: 100% Fotorealistische 35mm-Kabine, echte fotografierte Türen, 0% CSS-Buttons! -->
           <section id="wall-front" class="cabin-wall wall-front" aria-label="正面扉">
-            <!-- Ebene 1 (z:2): Strikt auf die lichte Türöffnung begrenzt (26.528% .. 71.945%), 0px Überstand! -->
-            <div id="door-opening" class="door-opening">
-              <video id="scene-video" class="scene-video" loop muted playsinline preload="auto"></video>
-              <video id="scene-video-preload" class="scene-video-preload" loop muted playsinline preload="auto" aria-hidden="true"></video>
-              <div id="corridor-tint" class="corridor-tint" aria-hidden="true"></div>
-              <div id="corridor-vignette" class="corridor-vignette" aria-hidden="true"></div>
-              <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
-              <div id="shaft-scroll-h" class="shaft-scroll-h" aria-hidden="true"></div>
-              <div id="shaft-veil" class="shaft-veil" aria-hidden="true"></div>
-              <div id="door-leaves" class="door-leaves">
-                <img id="door-left" class="door-leaf door-left" src="assets/door_left.png" alt="" draggable="false" />
-                <img id="door-right" class="door-leaf door-right" src="assets/door_right.png" alt="" draggable="false" />
+            <div class="wall-canvas">
+              <!-- Ebene 1 (z:2): Strikt auf die echte Türöffnung begrenzt (0px Überlappung mit Bedienfeld!) -->
+              <div id="door-opening" class="door-opening" style="left:16.944%;top:21.484%;width:64.722%;height:67.5%;">
+                <video id="scene-video" class="scene-video" loop muted playsinline preload="auto"></video>
+                <video id="scene-video-preload" class="scene-video-preload" loop muted playsinline preload="auto" aria-hidden="true"></video>
+                <div id="corridor-tint" class="corridor-tint" aria-hidden="true"></div>
+                <div id="corridor-vignette" class="corridor-vignette" aria-hidden="true"></div>
+                <div id="shaft-scroll" class="shaft-scroll" aria-hidden="true"></div>
+                <div id="shaft-scroll-h" class="shaft-scroll-h" aria-hidden="true"></div>
+                <div id="shaft-veil" class="shaft-veil" aria-hidden="true"></div>
+                <div id="door-leaves" class="door-leaves">
+                  <img id="door-left" class="door-leaf door-left" src="assets/door_left_v51.png" alt="" draggable="false" />
+                  <img id="door-right" class="door-leaf door-right" src="assets/door_right_v51.png" alt="" draggable="false" />
+                </div>
+                <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
+                <div id="glass-frost" class="glass-frost" aria-hidden="true"><div class="frost-handprint"></div></div>
+                <div id="dreamcore-bloom" class="dreamcore-bloom" aria-hidden="true"></div>
               </div>
-              <div id="glass-impact" class="glass-impact" aria-hidden="true"></div>
-              <div id="glass-frost" class="glass-frost" aria-hidden="true"><div class="frost-handprint"></div></div>
-              <div id="dreamcore-bloom" class="dreamcore-bloom" aria-hidden="true"></div>
-            </div>
 
-            <!-- Filmischer Schwellen-Übergang (nur innerhalb Frontwand, hinter Rahmen/Panel) -->
-            <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
-            <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
+              <!-- Filmischer Schwellen-Übergang (nur hinter dem Kabinenrahmen) -->
+              <div id="passby-veil" class="passby-veil" aria-hidden="true"></div>
+              <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
 
-            <!-- Ebene 2 (z:10): Fotorealistischer 1980er-Tokio-Edelstahl-Rahmen mit scharfem Türausschnitt -->
-            <img id="cabin-frame" class="cabin-frame" src="assets/cabin_front_v5.png" alt="" draggable="false" />
+              <!-- Ebene 2 (z:10): Echte 35mm-fotografierte Kabine inkl. physischem Metall-Bedienfeld -->
+              <img id="cabin-frame" class="cabin-frame" src="assets/cabin_front_v51.png" alt="" draggable="false" />
 
-            <!-- Ebene 3 (z:15): Authentische japanische LED-Etagenanzeige im dunklen Oberlicht -->
-            <div id="led-transom" class="led-transom">
-              <span id="led-arrow" class="led-arrow">▼</span>
-              <span id="led-floor" class="led-floor">B1</span>
-            </div>
-
-            <!-- Ebene 4 (z:20): Eigenständiges, fotorealistisches japanisches Edelstahl-Bedienfeld (100% frei auf rechtem Pfosten!) -->
-            <div id="control-panel" class="control-panel" role="group" aria-label="操作盤">
-              <div class="panel-screw tl"></div>
-              <div class="panel-screw tr"></div>
-              <div class="panel-screw bl"></div>
-              <div class="panel-screw br"></div>
-              <div class="panel-brand">行先</div>
-              <div class="panel-leds" id="panel-status-leds" aria-hidden="true">
-                <span class="status-led" data-i="0"></span>
-                <span class="status-led" data-i="1"></span>
-                <span class="status-led" data-i="2"></span>
+              <!-- Ebene 3 (z:15): Echte rote japanische LED-Anzeige im schwarzen Rauchglas-Oberlicht -->
+              <div id="led-transom" class="led-transom" style="left:17.778%;top:11.562%;width:63.333%;height:7.031%;">
+                <span id="led-arrow" class="led-arrow">▼</span>
+                <span id="led-floor" class="led-floor">B1</span>
               </div>
-              <div class="floor-grid">
-                <button class="jp-btn floor-btn" type="button" data-floor="1F"><span class="btn-cap">1F</span></button>
-                <button class="jp-btn floor-btn" type="button" data-floor="B1"><span class="btn-cap">B1</span></button>
-                <button class="jp-btn floor-btn" type="button" data-floor="B2"><span class="btn-cap">B2</span></button>
-                <button class="jp-btn floor-btn" type="button" data-floor="B4"><span class="btn-cap">B4</span></button>
-                <button class="jp-btn floor-btn" type="button" data-floor="B5"><span class="btn-cap">B5</span></button>
-                <button class="jp-btn floor-btn" type="button" data-floor="B10"><span class="btn-cap">B10</span></button>
-              </div>
-              <div class="panel-divider"></div>
-              <div class="door-btn-row">
-                <button id="btn-open" class="jp-btn door-btn" type="button" aria-label="開">
-                  <span class="door-sym">◀|▶</span>
-                  <span class="door-kanji">開</span>
-                </button>
-                <button id="btn-close" class="jp-btn door-btn" type="button" aria-label="閉">
-                  <span class="door-sym">▶|◀</span>
-                  <span class="door-kanji">閉</span>
-                </button>
+
+              <!-- Ebene 4 (z:20): 100% unsichtbare Hitboxen pixelgenau über den fotografierten Metall-Knöpfen -->
+              <div id="panel-hitboxes" class="panel-hitboxes" role="group" aria-label="操作盤">
+                <button class="hw-btn floor-btn" type="button" data-floor="2F" aria-label="2F" style="left:86.667%;top:35.078%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="1F" aria-label="1F" style="left:91.528%;top:35.078%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B1" aria-label="B1" style="left:86.667%;top:37.969%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B2" aria-label="B2" style="left:91.528%;top:37.969%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B3" aria-label="B3" style="left:86.667%;top:40.859%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B4" aria-label="B4" style="left:91.528%;top:40.859%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B5" aria-label="B5" style="left:86.667%;top:43.672%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B6" aria-label="B6" style="left:91.528%;top:43.672%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B7" aria-label="B7" style="left:86.667%;top:46.562%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B8" aria-label="B8" style="left:91.528%;top:46.562%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B9" aria-label="B9" style="left:86.667%;top:49.375%;width:4.722%;height:2.656%;"></button>
+                <button class="hw-btn floor-btn" type="button" data-floor="B10" aria-label="B10" style="left:91.528%;top:49.375%;width:4.722%;height:2.656%;"></button>
+                <button id="btn-open" class="hw-btn hw-door-btn" type="button" aria-label="開" style="left:86.528%;top:53.047%;width:5%;height:2.969%;"></button>
+                <button id="btn-close" class="hw-btn hw-door-btn" type="button" aria-label="閉" style="left:91.389%;top:53.047%;width:5%;height:2.969%;"></button>
               </div>
             </div>
           </section>
 
-          <!-- RECHTE WAND: Verkratzter Spiegel + Fotorealistischer roter Notfall-Hebel (非常用 · 非常復帰 = FULL RESET) -->
+          <!-- RECHTE WAND: Verkratzter Spiegel + Echter fotografierter roter Metall-Notfallhebel (0% CSS-Pille!) -->
           <section id="wall-right" class="cabin-wall wall-right" aria-label="鏡・非常復帰">
-            <img class="wall-bg" src="assets/wall_right_v5.jpg" alt="" draggable="false" />
-            <div class="wall-seam seam-left" aria-hidden="true"></div>
+            <div class="wall-canvas">
+              <img id="wall-right-up" class="wall-bg" src="assets/wall_right_v51_up.jpg" alt="" draggable="false" />
+              <img id="wall-right-down" class="wall-bg wall-bg-down" src="assets/wall_right_v51_down.jpg" alt="" draggable="false" />
+              <div class="wall-seam seam-left" aria-hidden="true"></div>
 
-            <!-- Spiegel-Anomalie exakt im fotografierten Spiegelrahmen links -->
-            <div id="mirror-glass" class="mirror-glass" aria-hidden="true">
-              <div id="mirror-anomaly" class="mirror-anomaly"><div class="mirror-shadow-figure"></div></div>
-              <div id="mirror-breath" class="mirror-breath"><span id="mirror-kanji" class="mirror-kanji">後ろ</span></div>
-            </div>
+              <!-- Spiegel-Anomalie exakt im fotografierten Edelstahl-Spiegel links -->
+              <div id="mirror-glass" class="mirror-glass" style="left:0%;top:6.406%;width:35%;height:86.562%;" aria-hidden="true">
+                <div id="mirror-anomaly" class="mirror-anomaly"><div class="mirror-shadow-figure"></div></div>
+                <div id="mirror-breath" class="mirror-breath"><span id="mirror-kanji" class="mirror-kanji">後ろ</span></div>
+              </div>
 
-            <!-- Fotorealistischer japanischer Notfall-Schaltkasten mit beweglichem rotem Metallhebel (0% KI-Text!) -->
-            <div id="emergency-box" class="emergency-box">
-              <div class="ebox-screw tl"></div>
-              <div class="ebox-screw tr"></div>
-              <div class="ebox-screw bl"></div>
-              <div class="ebox-screw br"></div>
-              <div class="ebox-header">非常用</div>
-              <div class="ebox-sub">非常復帰</div>
-              <button id="btn-emergency-lever" class="lever-slot" type="button" aria-label="非常復帰レバー">
-                <span class="lever-track" aria-hidden="true"></span>
-                <span id="lever-arm" class="lever-arm" aria-hidden="true">
-                  <span class="lever-grip"></span>
-                </span>
-              </button>
-              <div class="ebox-foot">下に引く・初期化</div>
+              <!-- 100% unsichtbare Hitbox über dem echten fotografierten roten Metallhebel (= FULL RESET) -->
+              <button id="btn-emergency-lever" class="hw-lever-hitbox" type="button" aria-label="非常復帰レバー" style="left:60.417%;top:32.812%;width:32.639%;height:42.188%;"></button>
             </div>
           </section>
 
         </div>
       </div>
 
-      <!-- Deckenlicht-Aussetzer, rotes Notlicht, Traum-Blitz, Filmkorn, Vignette -->
+      <!-- Deckenlicht-Aussetzer, Traum-Blitz, Reset-Blackout, 35mm-Filmkorn, Vignette -->
       <div id="ceiling-outage" class="ceiling-outage" aria-hidden="true"></div>
       <div id="link-flash" class="link-flash" aria-hidden="true"></div>
       <div id="blackout-reset" class="blackout-reset" aria-hidden="true">
@@ -149,7 +126,7 @@
       <div class="grain-layer" aria-hidden="true"></div>
       <div class="vignette-layer" aria-hidden="true"></div>
 
-      <!-- Extrem seltener Traum-Zwischenclip (frühestens Fahrt 8, 12 Fahrten Abstand) -->
+      <!-- Extrem seltener Traum-Zwischenclip -->
       <div id="dream-clip-layer" class="dream-clip-layer hidden" aria-hidden="true">
         <video id="dream-clip-video" class="dream-clip-video" muted playsinline preload="none"></video>
       </div>
@@ -160,7 +137,7 @@
         <div class="jumpscare-strobe"></div>
       </div>
 
-      <!-- Atmosphärische Enden-Auflösung (4 gezielt erreichbare Enden, kein billiges Game Over) -->
+      <!-- Atmosphärische Enden-Auflösung (4 gezielt erreichbare Enden) -->
       <div id="ending-overlay" class="overlay ending-overlay hidden">
         <div class="ending-card">
           <div id="ending-tag" class="ending-tag">到達</div>
@@ -170,8 +147,8 @@
         </div>
       </div>
 
-      <!-- Minimalistischer Startbildschirm -->
-      <div id="title-screen" class="overlay title-screen">
+      <!-- Minimalistischer Startbildschirm (Video mit pointer-events:none für 100% zuverlässigen Android-Tap!) -->
+      <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI Start">
         <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" autoplay loop muted playsinline preload="auto"></video>
         <audio id="intro-audio" src="assets/sfx/intro_horror_drone.mp3" loop preload="auto"></audio>
         <div class="title-scrim" aria-hidden="true"></div>

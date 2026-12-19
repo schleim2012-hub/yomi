@@ -1,0 +1,160 @@
+{
+  "width": 720,
+  "height": 1280,
+  "door": {
+    "x0": 122,
+    "y0": 275,
+    "x1": 588,
+    "y1": 1139,
+    "leftPct": 16.944,
+    "topPct": 21.484,
+    "widthPct": 64.722,
+    "heightPct": 67.5
+  },
+  "transom": {
+    "leftPct": 17.778,
+    "topPct": 11.562,
+    "widthPct": 63.333,
+    "heightPct": 7.031
+  },
+  "buttons": [
+    {
+      "floor": "2F",
+      "cx": 641,
+      "cy": 466,
+      "leftPct": 86.667,
+      "topPct": 35.078,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "1F",
+      "cx": 676,
+      "cy": 466,
+      "leftPct": 91.528,
+      "topPct": 35.078,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B1",
+      "cx": 641,
+      "cy": 503,
+      "leftPct": 86.667,
+      "topPct": 37.969,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B2",
+      "cx": 676,
+      "cy": 503,
+      "leftPct": 91.528,
+      "topPct": 37.969,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B3",
+      "cx": 641,
+      "cy": 540,
+      "leftPct": 86.667,
+      "topPct": 40.859,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B4",
+      "cx": 676,
+      "cy": 540,
+      "leftPct": 91.528,
+      "topPct": 40.859,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B5",
+      "cx": 641,
+      "cy": 576,
+      "leftPct": 86.667,
+      "topPct": 43.672,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B6",
+      "cx": 676,
+      "cy": 576,
+      "leftPct": 91.528,
+      "topPct": 43.672,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B7",
+      "cx": 641,
+      "cy": 613,
+      "leftPct": 86.667,
+      "topPct": 46.562,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B8",
+      "cx": 676,
+      "cy": 613,
+      "leftPct": 91.528,
+      "topPct": 46.562,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B9",
+      "cx": 641,
+      "cy": 649,
+      "leftPct": 86.667,
+      "topPct": 49.375,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    },
+    {
+      "floor": "B10",
+      "cx": 676,
+      "cy": 649,
+      "leftPct": 91.528,
+      "topPct": 49.375,
+      "widthPct": 4.722,
+      "heightPct": 2.656
+    }
+  ],
+  "doorButtons": {
+    "open": {
+      "cx": 641,
+      "cy": 698,
+      "leftPct": 86.528,
+      "topPct": 53.047,
+      "widthPct": 5.0,
+      "heightPct": 2.969
+    },
+    "close": {
+      "cx": 676,
+      "cy": 698,
+      "leftPct": 91.389,
+      "topPct": 53.047,
+      "widthPct": 5.0,
+      "heightPct": 2.969
+    }
+  },
+  "leverHitbox": {
+    "leftPct": 60.417,
+    "topPct": 32.812,
+    "widthPct": 32.639,
+    "heightPct": 42.188
+  },
+  "mirrorGlass": {
+    "leftPct": 0.0,
+    "topPct": 6.406,
+    "widthPct": 35.0,
+    "heightPct": 86.562
+  }
+}
