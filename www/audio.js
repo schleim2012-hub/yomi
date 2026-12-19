@@ -47,6 +47,9 @@ window.YomiAudio = (function () {
     sprint_steps: "assets/sfx/sprint_steps.mp3",
     liminal_hall: "assets/sfx/liminal_hall.mp3",
     whisper_glass: "assets/sfx/whisper_glass.mp3",
+      jp_pa_muffled: "assets/sfx/sfx_jp_pa_muffled.mp3",
+      door_jam_heavy: "assets/sfx/sfx_door_jam_heavy.mp3",
+      behind_breath: "assets/sfx/sfx_behind_breath.mp3",
     button_clunk: "assets/sfx/button_clunk.mp3",
   };
   const buffers = {};
@@ -729,9 +732,30 @@ window.YomiAudio = (function () {
   // Silence-first! Only subtle momentary room air on liminal/pleasant; NO constant dread drone carpet!
   
   
+  
+  function playJpPaMuffled() {
+    const c = ensure();
+    if (!c || paused) return;
+    if (buffers.jp_pa_muffled) {
+      playSample("jp_pa_muffled", { bus: "cabin", gain: 0.30, rate: 0.98, duration: 4.5 });
+    }
+  }
+
+  function playBehindBreath(pan) {
+    const c = ensure();
+    if (!c || paused) return;
+    if (buffers.behind_breath) {
+      playSample("behind_breath", { bus: "cabin", gain: 0.34, rate: 0.95, pan: pan || 0, duration: 3.8 });
+    }
+  }
+
   function playDoorRustCreak() {
     const c = ensure();
     if (!c || paused) return;
+    if (buffers.door_jam_heavy) {
+      playSample("door_jam_heavy", { bus: "cabin", gain: 0.42, rate: 0.96, duration: 2.2 });
+      return;
+    }
     const t = c.currentTime;
     const osc = c.createOscillator();
     osc.type = "sawtooth";
@@ -753,6 +777,9 @@ window.YomiAudio = (function () {
   function playSensorBounce() {
     const c = ensure();
     if (!c || paused) return;
+    if (buffers.door_jam_heavy) {
+      playSample("door_jam_heavy", { bus: "cabin", gain: 0.48, rate: 1.18, duration: 1.1 });
+    }
     const t = c.currentTime;
     // Crisp metallic relay clack + short reverse-motor hum
     [0, 0.08].forEach((off, i) => {
@@ -953,6 +980,8 @@ window.YomiAudio = (function () {
     playWhisperGlass,
     playFlickerSnap,
     playThud,
+    playJpPaMuffled,
+    playBehindBreath,
     playDoorRustCreak,
     playSensorBounce,
     playOutsideSlam,

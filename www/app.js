@@ -264,6 +264,83 @@
       preferredDoorMode: "dreamcore_glide",
       threatStatic: 0.0,
     },
+    {
+      id: "vid_red_stairs",
+      kind: "liminal",
+      video: "assets/video/vid_red_stairs.mp4",
+      depth: "assets/depth/vid_red_stairs.jpg",
+      strandPref: [1, 2],
+      ambience: "silence",
+      durationMs: 7400,
+      closeMode: "delayed",
+      preferredDoorMode: "slow_rust",
+      whisperWindow: true,
+      threatStatic: 0.38,
+    },
+    {
+      id: "vid_school_dusk",
+      kind: "pleasant",
+      video: "assets/video/vid_school_dusk.mp4",
+      depth: "assets/depth/vid_school_dusk.jpg",
+      strandPref: [0, 3],
+      ambience: "liminal",
+      durationMs: 7600,
+      closeMode: "normal",
+      preferredDoorMode: "standard",
+      threatStatic: 0.04,
+    },
+    {
+      id: "vid_hospital_flicker",
+      kind: "liminal",
+      video: "assets/video/vid_hospital_flicker.mp4",
+      depth: "assets/depth/vid_hospital_flicker.jpg",
+      strandPref: [1, 0],
+      ambience: "silence",
+      durationMs: 7600,
+      closeMode: "normal",
+      preferredDoorMode: "ajar_jam",
+      tensionFakeoutChance: 0.55,
+      threatStatic: 0.26,
+    },
+    {
+      id: "vid_rain_alley",
+      kind: "liminal",
+      video: "assets/video/vid_rain_alley.mp4",
+      depth: "assets/depth/vid_rain_alley.jpg",
+      strandPref: [3, 0],
+      ambience: "liminal",
+      durationMs: 7800,
+      closeMode: "normal",
+      preferredDoorMode: "sensor_bounce",
+      threatStatic: 0.14,
+    },
+    {
+      id: "vid_static_crowd",
+      kind: "impostor_video",
+      video: "assets/video/vid_static_crowd.mp4",
+      depth: "assets/depth/vid_static_crowd.jpg",
+      jumpscare: "assets/cutouts/jumpscare_impostor.jpg",
+      strandPref: [2, 1],
+      ambience: "silence",
+      durationMs: 6800,
+      closeMode: "delayed",
+      preferredDoorMode: "slow_rust",
+      whisperWindow: true,
+      threatStatic: 0.62,
+    },
+    {
+      id: "vid_dreamcore_clouds",
+      kind: "dreamcore_upper",
+      upperOnly: true,
+      video: "assets/video/vid_dreamcore_clouds.mp4",
+      depth: "assets/depth/vid_dreamcore_clouds.jpg",
+      strandPref: [0, 3],
+      ambience: "dreamcore",
+      durationMs: 8600,
+      closeMode: "normal",
+      preferredDoorMode: "dreamcore_glide",
+      threatStatic: 0.0,
+    },
     // Secret Upper Liminal Dreamcore Space (ONLY reachable via ▲ 1F / ▲ 2F / ▲ ∞)
     {
       id: "vid_dreamcore_pool",
@@ -527,6 +604,7 @@
     boardingWrap.style.opacity = "0";
     boardingWrap.classList.add("active");
     window.YomiAudio.playRescuePassBy(cutoutSide);
+    setTimeout(() => { if (window.YomiAudio.playBehindBreath) window.YomiAudio.playBehindBreath(cutoutSide * 0.45); }, 900);
 
     if (passbyVeil) {
       passbyVeil.classList.remove("pass-left", "pass-right");
@@ -1018,6 +1096,10 @@
     // Occasional outside slam + cold frosted glass handprint while doors are sealed
     if (activeTravelDir !== "up" && state.floor >= 2 && Math.random() < 0.24) {
       setTimeout(() => { if (turnGen === gen && phase === "descending") triggerOutsideSlam(); }, 900);
+    }
+    // Rare muffled eerie Japanese PA loudspeaker announcement on deep shafts
+    if (activeTravelDir !== "up" && state.ring >= 2 && Math.random() < 0.22) {
+      setTimeout(() => { if (turnGen === gen && phase === "descending" && window.YomiAudio.playJpPaMuffled) window.YomiAudio.playJpPaMuffled(); }, 800);
     }
     // Occasional sudden cabin sag during downward descent
     if (activeTravelDir === "down" && state.floor >= 2 && Math.random() < 0.30) {
@@ -1558,6 +1640,7 @@
     mirrorTriggeredThisTurn = true;
     mirrorAnomalyActive = true;
     window.YomiAudio.playWhisperGlass();
+    if (window.YomiAudio.playBehindBreath) window.YomiAudio.playBehindBreath(0.35);
     const useBreath = mode === "breath" || (mode === "auto" && Math.random() < 0.50);
     if (useBreath && mirrorBreath && mirrorKanji) {
       mirrorKanji.textContent = MIRROR_KANJI_WORDS[Math.floor(Math.random() * MIRROR_KANJI_WORDS.length)];
@@ -1639,17 +1722,47 @@
   window.addEventListener("mousemove", (e) => { if (dragging) onDragMove(e.clientX); });
   window.addEventListener("mouseup", () => onDragEnd());
 
-  // ---------- Left Wall: Radial Japanese Elevator Floor Spiderweb ("Spinnennetz") ----------
-  // Sized strictly from stage dimensions (fixes 3D rotated getBoundingClientRect() distortion!)
-  function nodeXY(ring, strand, upperDepth, cx, cy, maxR, upperY) {
+  // ---------- Left Wall: Authentic Branching Japanese Underground Elevator Shaft & Subway Line Map ----------
+  // 4 parallel vertical shafts (A·静, B·深, C·鏡, D·歪), 7 depth tiers (B1..B?), horizontal/diagonal cross-tunnels (◀/▶),
+  // and a locked vertical upper breakout shaft (▲ 1F -> ▲ 2F -> ▲ ∞) recessed into brushed dark steel (60 FPS Software 2D)!
+  const SHAFTS = [
+    { code: "A", kanji: "静", color: "#7cc8c4" },
+    { code: "B", kanji: "深", color: "#d65a5a" },
+    { code: "C", kanji: "鏡", color: "#d8a86a" },
+    { code: "D", kanji: "歪", color: "#9e82d4" },
+  ];
+  const TIER_LABELS = ["B1", "B3", "B7", "B13", "B24", "B44", "B?"];
+  // Architectural cross-tunnels connecting shafts (horizontal & diagonal transfer corridors for ◀ / ▶ travel)
+  const CROSS_TUNNELS = [
+    { s0: 0, t0: 1, s1: 1, t1: 1 },
+    { s0: 1, t0: 1, s1: 2, t1: 2 },
+    { s0: 2, t0: 2, s1: 3, t1: 2 },
+    { s0: 0, t0: 3, s1: 1, t1: 3 },
+    { s0: 1, t0: 3, s1: 2, t1: 3 },
+    { s0: 2, t0: 4, s1: 3, t1: 3 },
+    { s0: 0, t0: 4, s1: 1, t1: 5 },
+    { s0: 1, t0: 5, s1: 2, t1: 5 },
+    { s0: 2, t0: 5, s1: 3, t1: 5 },
+    { s0: 0, t0: 6, s1: 3, t1: 6 },
+  ];
+
+  function shaftNodeXY(ring, strand, upperDepth, px, py, pw, ph) {
+    const shaftLeft = px + pw * 0.21;
+    const shaftSpan = pw * 0.66;
+    const shaftIdx = ((strand % 4) + 4) % 4;
+    const sx = (idx) => shaftLeft + (shaftSpan / 3) * idx;
+
+    const topTierY = py + ph * 0.29;
+    const botTierY = py + ph * 0.87;
+    const ty = (t) => topTierY + ((botTierY - topTierY) / (TIER_LABELS.length - 1)) * clamp(t, 0, TIER_LABELS.length - 1);
+
     if (upperDepth > 0) {
-      // Upper Dreamcore breakout crown at 12 o'clock above the web
-      const stepY = upperY - (upperDepth - 1) * (maxR * 0.16);
-      return { x: cx, y: stepY };
+      // Vertical upper breakout shaft above Shaft A/B center (▲ 1F -> ▲ 2F -> ▲ ∞)
+      const ux = sx(0) + (sx(1) - sx(0)) * 0.5;
+      const uy = topTierY - (0.065 + (clamp(upperDepth, 1, 3) - 1) * 0.055) * ph;
+      return { x: ux, y: uy };
     }
-    const r = maxR * (0.20 + (clamp(ring, 0, 5) / 5) * 0.78);
-    const a = (STRANDS[((strand % 8) + 8) % 8].angleDeg * Math.PI) / 180;
-    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+    return { x: sx(shaftIdx), y: ty(ring) };
   }
 
   function drawFloorMap() {
@@ -1663,47 +1776,39 @@
       mapCanvas.height = H;
     }
 
-    // Software 2D context: never loses WebGL/GPU backing store on Android WebView
     const c = mapCanvas.getContext("2d", { alpha: false, willReadFrequently: true });
-    c.fillStyle = "#0a0d0e";
+    c.fillStyle = "#090c0d";
     c.fillRect(0, 0, W, H);
 
-    // Dark weathered brushed steel background
+    // Dark weathered brushed steel cabin wall background
     if (cabinMetalImg.complete && cabinMetalImg.naturalWidth > 0) {
       c.save();
       c.globalAlpha = 0.42;
       c.drawImage(cabinMetalImg, 0, 0, W, H);
       c.restore();
-      c.fillStyle = "rgba(6, 9, 10, 0.64)";
+      c.fillStyle = "rgba(6, 9, 10, 0.66)";
       c.fillRect(0, 0, W, H);
     }
 
-    // Subtle vertical panel seams & top fluorescent reflection
     c.strokeStyle = "rgba(0, 0, 0, 0.72)";
     c.lineWidth = 2 * dpr;
     [W * 0.10, W * 0.90].forEach((x) => {
       c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
     });
-    const topGlow = c.createLinearGradient(0, 0, 0, H);
-    topGlow.addColorStop(0, "rgba(195, 220, 218, 0.13)");
-    topGlow.addColorStop(0.25, "rgba(110, 130, 128, 0.03)");
-    topGlow.addColorStop(1, "rgba(0, 0, 0, 0.66)");
-    c.fillStyle = topGlow;
-    c.fillRect(0, 0, W, H);
 
-    // Recessed dark glass-and-steel Japanese floor directory plate
-    const px = W * 0.12, py = H * 0.09, pw = W * 0.76, ph = H * 0.80;
-    c.fillStyle = "rgba(0, 0, 0, 0.82)";
+    // Recessed architectural dark steel shaft-network directory plate
+    const px = W * 0.11, py = H * 0.08, pw = W * 0.78, ph = H * 0.82;
+    c.fillStyle = "rgba(0, 0, 0, 0.84)";
     c.fillRect(px - 5 * dpr, py - 5 * dpr, pw + 10 * dpr, ph + 10 * dpr);
 
     const plateGrad = c.createLinearGradient(px, py, px + pw, py + ph);
-    plateGrad.addColorStop(0, "#101517");
+    plateGrad.addColorStop(0, "#101618");
     plateGrad.addColorStop(0.5, "#0a0e10");
     plateGrad.addColorStop(1, "#070a0b");
     c.fillStyle = plateGrad;
     c.fillRect(px, py, pw, ph);
 
-    c.strokeStyle = "rgba(145, 168, 166, 0.24)";
+    c.strokeStyle = "rgba(148, 170, 168, 0.25)";
     c.lineWidth = 1.6 * dpr;
     c.strokeRect(px, py, pw, ph);
 
@@ -1711,91 +1816,122 @@
     c.fillStyle = "rgba(155, 175, 172, 0.34)";
     [[px + 10 * dpr, py + 10 * dpr], [px + pw - 10 * dpr, py + 10 * dpr],
      [px + 10 * dpr, py + ph - 10 * dpr], [px + pw - 10 * dpr, py + ph - 10 * dpr]].forEach(([rx, ry]) => {
-      c.beginPath(); c.arc(rx, ry, 2.8 * dpr, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(rx, ry, 2.6 * dpr, 0, Math.PI * 2); c.fill();
     });
 
-    // Japanese directory header (minimal diegetic, zero foreign brand names)
-    c.fillStyle = "rgba(186, 206, 202, 0.56)";
-    c.font = `600 ${Math.round(13 * dpr)}px monospace`;
+    // Header: authentic Japanese underground elevator shaft network sign
+    c.fillStyle = "rgba(190, 210, 206, 0.62)";
+    c.font = `600 ${Math.round(12.5 * dpr)}px monospace`;
     c.textAlign = "center";
-    c.fillText("階 層 網  ·  YOMI", px + pw / 2, py + 24 * dpr);
+    c.fillText("地下昇降路系統図  ·  YOMI", px + pw / 2, py + 23 * dpr);
 
-    // Spiderweb geometry inside plate
-    const cx = px + pw * 0.5;
-    const cy = py + ph * 0.60;
-    const maxR = Math.min(pw * 0.41, ph * 0.33);
-    const upperBaseY = cy - maxR * 1.18;
+    const shaftLeft = px + pw * 0.21;
+    const shaftSpan = pw * 0.66;
+    const sx = (idx) => shaftLeft + (shaftSpan / 3) * idx;
+    const topTierY = py + ph * 0.29;
+    const botTierY = py + ph * 0.87;
+    const ty = (t) => topTierY + ((botTierY - topTierY) / (TIER_LABELS.length - 1)) * t;
 
-    // 1) Secret Upper Breakout Chamber (▲ 1F -> ▲ 2F -> ▲ ∞) at top crown
+    // 1) Locked / Unlocked Upper Vertical Breakout Shaft (▲ 1F -> ▲ 2F -> ▲ ∞)
     const upOpen = state.upperUnlocked || state.upperDepth > 0;
+    const upX = sx(0) + (sx(1) - sx(0)) * 0.5;
     c.save();
-    c.strokeStyle = upOpen ? "rgba(150, 240, 255, 0.72)" : "rgba(120, 140, 142, 0.16)";
+    // Subtle dark chamber frame above B1
+    c.fillStyle = upOpen ? "rgba(110, 220, 245, 0.08)" : "rgba(255, 255, 255, 0.02)";
+    c.fillRect(px + pw * 0.14, py + ph * 0.075, pw * 0.72, ph * 0.165);
+    c.strokeStyle = upOpen ? "rgba(145, 238, 255, 0.42)" : "rgba(130, 150, 152, 0.14)";
+    c.lineWidth = 1.1 * dpr;
+    c.strokeRect(px + pw * 0.14, py + ph * 0.075, pw * 0.72, ph * 0.165);
+
+    // Feeder lines from Shaft A & B up into the secret vertical shaft
+    c.strokeStyle = upOpen ? "rgba(155, 242, 255, 0.68)" : "rgba(118, 136, 138, 0.18)";
     c.lineWidth = (upOpen ? 2.2 : 1.1) * dpr;
     c.setLineDash(upOpen ? [] : [4 * dpr, 4 * dpr]);
     c.beginPath();
-    c.moveTo(cx, cy - maxR * 0.98);
-    c.lineTo(cx, upperBaseY - maxR * 0.34);
+    c.moveTo(sx(0), topTierY); c.lineTo(upX, topTierY - 0.065 * ph);
+    c.moveTo(sx(1), topTierY); c.lineTo(upX, topTierY - 0.065 * ph);
+    c.moveTo(upX, topTierY - 0.065 * ph); c.lineTo(upX, topTierY - 0.175 * ph);
     c.stroke();
     c.setLineDash([]);
 
     ["▲ 1F", "▲ 2F", "▲ ∞"].forEach((lbl, i) => {
-      const uy = upperBaseY - i * (maxR * 0.16);
+      const uy = topTierY - (0.065 + i * 0.055) * ph;
       c.beginPath();
-      c.arc(cx, uy, (upOpen ? 4.2 : 2.6) * dpr, 0, Math.PI * 2);
-      c.fillStyle = upOpen ? (state.upperDepth === i + 1 ? "#c4fbff" : "rgba(125, 226, 245, 0.55)") : "rgba(95, 110, 112, 0.22)";
+      c.arc(upX, uy, (upOpen ? 4.4 : 2.8) * dpr, 0, Math.PI * 2);
+      c.fillStyle = upOpen ? (state.upperDepth === i + 1 ? "#d4fdff" : "rgba(135, 230, 248, 0.60)") : "rgba(96, 112, 115, 0.24)";
       c.fill();
-      c.fillStyle = upOpen ? "rgba(178, 245, 255, 0.85)" : "rgba(125, 142, 144, 0.24)";
+      c.fillStyle = upOpen ? "rgba(186, 246, 255, 0.88)" : "rgba(128, 145, 148, 0.26)";
       c.font = `600 ${Math.round(9.5 * dpr)}px monospace`;
       c.textAlign = "left";
-      c.fillText(lbl, cx + 10 * dpr, uy + 3.5 * dpr);
+      c.fillText(lbl, upX + 11 * dpr, uy + 3.5 * dpr);
     });
     c.restore();
 
-    // 2) Concentric Japanese depth rings (B1 -> B3 -> B7 -> B13 -> B24 -> B44)
-    RING_LABELS.forEach((lbl, rIdx) => {
-      const r = maxR * (0.20 + (rIdx / 5) * 0.78);
+    // 2) Subtle horizontal depth-tier architectural grid lines + left floor labels (B1..B?)
+    TIER_LABELS.forEach((lbl, tIdx) => {
+      const y = ty(tIdx);
+      c.strokeStyle = tIdx === state.ring && state.upperDepth === 0
+        ? "rgba(210, 226, 224, 0.18)"
+        : "rgba(128, 150, 148, 0.08)";
+      c.lineWidth = 1 * dpr;
       c.beginPath();
-      c.arc(cx, cy, r, 0, Math.PI * 2);
-      c.strokeStyle = rIdx === state.ring && state.upperDepth === 0
-        ? "rgba(215, 228, 226, 0.28)"
-        : "rgba(130, 152, 150, 0.13)";
-      c.lineWidth = (rIdx === state.ring ? 1.5 : 1.0) * dpr;
+      c.moveTo(px + pw * 0.15, y);
+      c.lineTo(px + pw * 0.92, y);
       c.stroke();
 
-      // Subtle ring floor label along 6-o'clock / slight offset
-      c.fillStyle = "rgba(155, 178, 175, 0.44)";
-      c.font = `500 ${Math.round(8.5 * dpr)}px monospace`;
-      c.textAlign = "left";
-      c.fillText(lbl, cx + 4 * dpr, cy + r - 2 * dpr);
+      c.fillStyle = tIdx === state.ring && state.upperDepth === 0
+        ? "rgba(232, 242, 240, 0.88)"
+        : "rgba(155, 176, 173, 0.50)";
+      c.font = `600 ${Math.round(9.5 * dpr)}px monospace`;
+      c.textAlign = "right";
+      c.fillText(lbl, px + pw * 0.135, y + 3.5 * dpr);
     });
 
-    // 3) 8 Radial dream strands (spokes) + authentic kanji sector markers
-    STRANDS.forEach((s, idx) => {
-      const a = (s.angleDeg * Math.PI) / 180;
-      const ex = cx + Math.cos(a) * maxR;
-      const ey = cy + Math.sin(a) * maxR;
+    // 3) Horizontal & diagonal cross-tunnels (transfer corridors for surreal ◀ / ▶ travel)
+    c.save();
+    CROSS_TUNNELS.forEach((ct) => {
+      const x0 = sx(ct.s0), y0 = ty(ct.t0);
+      const x1 = sx(ct.s1), y1 = ty(ct.t1);
+      c.strokeStyle = "rgba(138, 162, 160, 0.22)";
+      c.lineWidth = 2.2 * dpr;
+      c.setLineDash([4 * dpr, 3 * dpr]);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    });
+    c.setLineDash([]);
+    c.restore();
 
-      c.beginPath();
-      c.moveTo(cx, cy);
-      c.lineTo(ex, ey);
-      c.strokeStyle = idx === state.strand && state.upperDepth === 0
-        ? "rgba(210, 225, 222, 0.32)"
-        : "rgba(130, 152, 150, 0.14)";
-      c.lineWidth = (idx === state.strand ? 1.6 : 1.0) * dpr;
-      c.stroke();
+    // 4) 4 Parallel Vertical Elevator Shafts (A·静, B·深, C·鏡, D·歪) with Tokyo subway line styling
+    const curShaft = ((state.strand % 4) + 4) % 4;
+    SHAFTS.forEach((shf, sIdx) => {
+      const x = sx(sIdx);
+      // Shaft column housing
+      c.strokeStyle = sIdx === curShaft && state.upperDepth === 0
+        ? "rgba(218, 232, 230, 0.34)"
+        : "rgba(135, 158, 156, 0.18)";
+      c.lineWidth = (sIdx === curShaft ? 3.2 : 2.0) * dpr;
+      c.beginPath(); c.moveTo(x, topTierY); c.lineTo(x, botTierY); c.stroke();
 
-      // Outer kanji sector emblem
-      const lx = cx + Math.cos(a) * (maxR + 18 * dpr);
-      const ly = cy + Math.sin(a) * (maxR + 18 * dpr);
-      c.fillStyle = idx === state.strand && state.upperDepth === 0 ? s.color : "rgba(165, 185, 182, 0.48)";
-      c.font = `600 ${Math.round(12 * dpr)}px sans-serif`;
+      // Colored line badge at top of each vertical shaft
+      const badgeY = topTierY - 16 * dpr;
+      c.fillStyle = sIdx === curShaft && state.upperDepth === 0 ? shf.color : "rgba(168, 186, 184, 0.56)";
+      c.font = `700 ${Math.round(10.5 * dpr)}px monospace`;
       c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(s.kanji, lx, ly);
-    });
-    c.textBaseline = "alphabetic";
+      c.fillText(shf.code + "·" + shf.kanji, x, badgeY);
 
-    // 4) Spiderweb silk threads & glowing visited floor nodes (gradually fading over 44 rides!)
+      // Station ticks along each shaft
+      TIER_LABELS.forEach((_, tIdx) => {
+        const y = ty(tIdx);
+        c.beginPath();
+        c.arc(x, y, 2.8 * dpr, 0, Math.PI * 2);
+        c.fillStyle = "#0b1012";
+        c.fill();
+        c.strokeStyle = "rgba(160, 182, 180, 0.36)";
+        c.lineWidth = 1.2 * dpr;
+        c.stroke();
+      });
+    });
+
+    // 5) Glowing player route & station nodes across shafts & cross-tunnels (fading slowly over 44 rides!)
     const visits = Array.isArray(state.visits) && state.visits.length > 0
       ? state.visits
       : [{ ring: 0, strand: 0, upperDepth: 0, label: "B1", dir: "down", outcome: "start" }];
@@ -1803,72 +1939,77 @@
     for (let i = 1; i < visits.length; i++) {
       const v0 = visits[i - 1];
       const v1 = visits[i];
-      const p0 = nodeXY(v0.ring, v0.strand, v0.upperDepth || 0, cx, cy, maxR, upperBaseY);
-      const p1 = nodeXY(v1.ring, v1.strand, v1.upperDepth || 0, cx, cy, maxR, upperBaseY);
+      const p0 = shaftNodeXY(v0.ring, v0.strand, v0.upperDepth || 0, px, py, pw, ph);
+      const p1 = shaftNodeXY(v1.ring, v1.strand, v1.upperDepth || 0, px, py, pw, ph);
       const age = (visits.length - 1 - i) / Math.max(1, visits.length);
-      const alpha = Math.max(0.10, (1 - age * 0.85) * 0.85);
+      const alpha = Math.max(0.14, (1 - age * 0.82) * 0.92);
 
       c.beginPath();
       c.moveTo(p0.x, p0.y);
-      if (v1.link === "lateral") {
-        // Curved organic spiderweb cross-strand silk thread!
-        const mx = (p0.x + p1.x) * 0.5 + (cx - (p0.x + p1.x) * 0.5) * 0.22;
-        const my = (p0.y + p1.y) * 0.5 + (cy - (p0.y + p1.y) * 0.5) * 0.22;
-        c.quadraticCurveTo(mx, my, p1.x, p1.y);
-        c.strokeStyle = `rgba(255, 202, 108, ${alpha.toFixed(2)})`;
+      const isLat = ((v0.strand % 4) !== (v1.strand % 4)) && !(v1.upperDepth > 0 || v0.upperDepth > 0);
+      if (isLat) {
+        // Orthogonal/diagonal subway transfer elbow between vertical shafts!
+        const midX = (p0.x + p1.x) * 0.5;
+        c.lineTo(midX, p0.y);
+        c.lineTo(midX, p1.y);
+        c.lineTo(p1.x, p1.y);
+        c.strokeStyle = `rgba(255, 204, 108, ${alpha.toFixed(2)})`;
       } else if (v1.upperDepth > 0 || v0.upperDepth > 0) {
         c.lineTo(p1.x, p1.y);
-        c.strokeStyle = `rgba(150, 242, 255, ${alpha.toFixed(2)})`;
+        c.strokeStyle = `rgba(155, 244, 255, ${alpha.toFixed(2)})`;
       } else if (v1.outcome === "caught" || v1.outcome === "locked_out") {
         c.lineTo(p1.x, p1.y);
-        c.strokeStyle = `rgba(230, 72, 72, ${alpha.toFixed(2)})`;
+        c.strokeStyle = `rgba(235, 74, 74, ${alpha.toFixed(2)})`;
       } else {
         c.lineTo(p1.x, p1.y);
-        c.strokeStyle = `rgba(142, 212, 204, ${alpha.toFixed(2)})`;
+        c.strokeStyle = `rgba(142, 218, 210, ${alpha.toFixed(2)})`;
       }
-      c.lineWidth = (1.3 + (1 - age) * 1.1) * dpr;
+      c.lineWidth = (2.0 + (1 - age) * 1.4) * dpr;
       c.stroke();
     }
 
-    // Draw visited floor nodes + labels for recent nodes
+    // Station circles & transfer rings for visited floors
     visits.forEach((v, i) => {
-      const pt = nodeXY(v.ring, v.strand, v.upperDepth || 0, cx, cy, maxR, upperBaseY);
+      const pt = shaftNodeXY(v.ring, v.strand, v.upperDepth || 0, px, py, pw, ph);
       const age = (visits.length - 1 - i) / Math.max(1, visits.length);
-      const alpha = Math.max(0.14, 1 - age * 0.84);
+      const alpha = Math.max(0.18, 1 - age * 0.80);
       const isCur = i === visits.length - 1;
 
-      let col = `rgba(175, 224, 218, ${alpha.toFixed(2)})`;
-      if (v.upperDepth > 0) col = `rgba(168, 246, 255, ${alpha.toFixed(2)})`;
+      let col = `rgba(178, 228, 222, ${alpha.toFixed(2)})`;
+      if (v.upperDepth > 0) col = `rgba(172, 248, 255, ${alpha.toFixed(2)})`;
       else if (v.outcome === "rescued") col = `rgba(255, 210, 128, ${alpha.toFixed(2)})`;
-      else if (v.outcome === "caught" || v.outcome === "locked_out") col = `rgba(236, 74, 74, ${alpha.toFixed(2)})`;
+      else if (v.outcome === "caught" || v.outcome === "locked_out") col = `rgba(240, 76, 76, ${alpha.toFixed(2)})`;
 
       c.beginPath();
-      c.arc(pt.x, pt.y, (isCur ? 4.8 : 2.8) * dpr, 0, Math.PI * 2);
-      c.fillStyle = col;
+      c.arc(pt.x, pt.y, (isCur ? 5.6 : 3.8) * dpr, 0, Math.PI * 2);
+      c.fillStyle = "#080c0d";
       c.fill();
+      c.strokeStyle = col;
+      c.lineWidth = (isCur ? 2.6 : 1.8) * dpr;
+      c.stroke();
 
-      if (isCur || i >= visits.length - 5) {
-        c.fillStyle = `rgba(218, 232, 228, ${(alpha * 0.9).toFixed(2)})`;
-        c.font = `600 ${Math.round(8.8 * dpr)}px monospace`;
+      if (isCur || i >= visits.length - 4) {
+        c.fillStyle = `rgba(224, 238, 234, ${(alpha * 0.92).toFixed(2)})`;
+        c.font = `600 ${Math.round(8.5 * dpr)}px monospace`;
         c.textAlign = "left";
-        c.fillText(v.label || "B1", pt.x + 6 * dpr, pt.y - 3 * dpr);
+        c.fillText(v.label || "B1", pt.x + 7 * dpr, pt.y - 4 * dpr);
       }
     });
 
-    // Bottom status bar inside steel plate (diegetic phase + run code)
+    // Bottom status bar inside dark steel plate
     const phaseTag = PHASES[state.phaseIdx % PHASES.length];
-    const st = STRANDS[state.strand % STRANDS.length];
-    c.fillStyle = "rgba(168, 188, 185, 0.52)";
-    c.font = `600 ${Math.round(10.5 * dpr)}px monospace`;
+    const shObj = SHAFTS[curShaft];
+    c.fillStyle = "rgba(174, 194, 190, 0.56)";
+    c.font = `600 ${Math.round(10.2 * dpr)}px monospace`;
     c.textAlign = "center";
     c.fillText(
-      `FAHRT ${String(state.run).padStart(2, "0")}  ·  ${phaseTag}  ·  ${st.kanji}  ·  ${state.displayFloor}`,
+      `FAHRT ${String(state.run).padStart(2, "0")}  ·  ${phaseTag}  ·  ${shObj.code}·${shObj.kanji}  ·  ${state.displayFloor}`,
       px + pw / 2,
-      py + ph - 14 * dpr
+      py + ph - 13 * dpr
     );
 
-    // Position GPU-animated pulsing dot over the exact current spiderweb node
-    const curPt = nodeXY(state.ring, state.strand, state.upperDepth || 0, cx, cy, maxR, upperBaseY);
+    // Position GPU-animated pulsing marker on current station
+    const curPt = shaftNodeXY(state.ring, state.strand, state.upperDepth || 0, px, py, pw, ph);
     if (mapCurDot) {
       mapCurDot.style.left = ((curPt.x / W) * 100).toFixed(2) + "%";
       mapCurDot.style.top = ((curPt.y / H) * 100).toFixed(2) + "%";
@@ -2144,6 +2285,7 @@
       ledFloor.textContent = label;
       syncTouchOverlay();
     },
+    seedShaftNetworkDemo: () => { window.__YOMI_DEBUG.seedSpiderwebDemo(); },
     seedSpiderwebDemo: () => {
       state.run = 3;
       state.floor = 12;
