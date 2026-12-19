@@ -1,4 +1,4 @@
-// YOMI v0.3 — Hybride Psychoakustik-Engine (Organische ElevenLabs-SFX + WebAudio-Frequenzdesign)
+// YOMI v0.4 — Psychoakustik-Engine (7 organische ElevenLabs-SFX + rotierende Klang-Bänke + psychologischer Kontrast)
 window.YomiAudio = (() => {
   let ctx = null;
   let master = null;
@@ -33,6 +33,8 @@ window.YomiAudio = (() => {
 
   let doorOpen = 0;
   let depthLevel = 0;
+  // Rotierende Klang-Bänke: 0 = Kalt-Mechanisch, 1 = Sanft-Verstörend, 2 = Druck-Stille
+  let soundBank = 0;
 
   const SFX_PATHS = {
     door_slide: "assets/sfx/door_slide.mp3",
@@ -74,8 +76,9 @@ window.YomiAudio = (() => {
     const src = ctx.createBufferSource();
     src.buffer = buffers[key];
     src.loop = loop;
+    const bankRate = soundBank === 1 ? 1.04 : soundBank === 2 ? 0.91 : 1.0;
     const depthShift = 1 - Math.min(0.14, depthLevel * 0.09);
-    src.playbackRate.value = Math.max(0.55, rate * depthShift);
+    src.playbackRate.value = Math.max(0.55, rate * bankRate * depthShift);
 
     const g = ctx.createGain();
     const t = ctx.currentTime;
@@ -84,11 +87,8 @@ window.YomiAudio = (() => {
 
     src.connect(g);
     g.connect(bus === "corridor" ? corridorBus : cabinBus);
-    if (duration != null && !loop) {
-      src.start(t, offset, duration);
-    } else {
-      src.start(t, offset);
-    }
+    if (duration != null && !loop) src.start(t, offset, duration);
+    else src.start(t, offset);
     return { src, gain: g };
   }
 
@@ -195,6 +195,27 @@ window.YomiAudio = (() => {
     return true;
   }
 
+  function setSoundBank(bank) {
+    soundBank = ((bank % 3) + 3) % 3;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (soundBank === 0) {
+      subOscA.frequency.setTargetAtTime(32 - depthLevel * 4, t, 0.5);
+      subOscB.frequency.setTargetAtTime(33.4 - depthLevel * 3.5, t, 0.5);
+      neonGain.gain.setTargetAtTime(0.022, t, 0.4);
+    } else if (soundBank === 1) {
+      // Unheimlich sanfte Bank: weicherer Grundton, fast kein Neon-Surren
+      subOscA.frequency.setTargetAtTime(44, t, 0.5);
+      subOscB.frequency.setTargetAtTime(44.6, t, 0.5);
+      neonGain.gain.setTargetAtTime(0.006, t, 0.4);
+    } else {
+      // Druck-Stille: tiefer Infrabass-Druck
+      subOscA.frequency.setTargetAtTime(26, t, 0.5);
+      subOscB.frequency.setTargetAtTime(27.8, t, 0.5);
+      neonGain.gain.setTargetAtTime(0.015, t, 0.4);
+    }
+  }
+
   function applyDoor() {
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -213,8 +234,6 @@ window.YomiAudio = (() => {
     depthLevel = Math.max(0, Math.min(1, level));
     if (!ctx) return;
     const t = ctx.currentTime;
-    subOscA.frequency.setTargetAtTime(32 - depthLevel * 5, t, 0.6);
-    subOscB.frequency.setTargetAtTime(33.4 - depthLevel * 4.5 + depthLevel * 0.8, t, 0.6);
     subGain.gain.setTargetAtTime(0.075 + depthLevel * 0.06, t, 0.6);
   }
 
@@ -222,14 +241,10 @@ window.YomiAudio = (() => {
     if (!ensure()) return;
     const t = ctx.currentTime;
     motorGain.gain.setTargetAtTime(moving ? 0.08 : 0.008, t, 0.28);
-
     if (moving) {
       if (!rumbleSrc && buffers.elevator_rumble) {
         const s = playSample("elevator_rumble", { bus: "cabin", gain: 0.34, rate: 0.96, loop: true, fadeIn: 0.35 });
-        if (s) {
-          rumbleSrc = s.src;
-          rumbleGain = s.gain;
-        }
+        if (s) { rumbleSrc = s.src; rumbleGain = s.gain; }
       } else if (rumbleGain) {
         rumbleGain.gain.setTargetAtTime(0.34, t, 0.3);
       }
@@ -246,7 +261,6 @@ window.YomiAudio = (() => {
     shepardGain.gain.setValueAtTime(0.0001, ctx.currentTime);
     shepardGain.gain.linearRampToValueAtTime(0.036 + depthLevel * 0.018, ctx.currentTime + 0.6);
     shepardGain.connect(cabinBus);
-
     const N = 4;
     shepardOscs = [];
     for (let i = 0; i < N; i++) {
@@ -272,18 +286,13 @@ window.YomiAudio = (() => {
   }
 
   function stopShepard(fade = 0.5) {
-    if (shepardTimer) {
-      clearInterval(shepardTimer);
-      shepardTimer = null;
-    }
+    if (shepardTimer) { clearInterval(shepardTimer); shepardTimer = null; }
     if (shepardGain && ctx) {
       const t = ctx.currentTime;
       shepardGain.gain.setTargetAtTime(0.0001, t, fade * 0.35);
       const old = shepardOscs;
       shepardOscs = [];
-      setTimeout(() => {
-        for (const s of old) { try { s.o.stop(); } catch (_) {} }
-      }, Math.round(fade * 1000) + 120);
+      setTimeout(() => { for (const s of old) { try { s.o.stop(); } catch (_) {} } }, Math.round(fade * 1000) + 120);
     }
   }
 
@@ -292,20 +301,64 @@ window.YomiAudio = (() => {
     const rate = Math.pow(2, detune / 1200);
     if (playSample("chime", { bus: "cabin", gain: 0.62, rate })) return;
     const t = ctx.currentTime;
-    const base = 784 * rate * (1 - depthLevel * 0.05);
-    [1, 1.503, 2.75].forEach((mult, idx) => {
+    const base = 784 * rate;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.value = base;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.2, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    o.connect(g);
+    g.connect(cabinBus);
+    o.start(t);
+    o.stop(t + 1.5);
+  }
+
+  // Psychologischer Kontrast 1: unheimlich sanfter, beruhigender Fahrstuhl-Klang genau bei einer verstörenden Gestalt
+  function playSoothingContrast() {
+    if (!ensure()) return;
+    const t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77]; // Warmer Maj7-Akkord, ganz leicht zu langsam
+    notes.forEach((f, idx) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = "sine";
-      o.frequency.value = base * mult;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(idx === 0 ? 0.22 : 0.06 / idx, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (idx === 0 ? 1.5 : 0.7));
+      o.frequency.setValueAtTime(f, t + idx * 0.22);
+      o.frequency.linearRampToValueAtTime(f * 0.992, t + idx * 0.22 + 2.4);
+      g.gain.setValueAtTime(0.0001, t + idx * 0.22);
+      g.gain.linearRampToValueAtTime(0.065, t + idx * 0.22 + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + idx * 0.22 + 2.6);
       o.connect(g);
-      g.connect(cabinBus);
-      o.start(t);
-      o.stop(t + 1.6);
+      g.connect(corridorBus);
+      o.start(t + idx * 0.22);
+      o.stop(t + idx * 0.22 + 2.7);
     });
+  }
+
+  // Psychologischer Kontrast 2: schneidender Spannungsaufbau, der in Totenstille auf einem leeren Flur abbricht
+  function playTensionFakeout() {
+    if (!ensure()) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sawtooth";
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(280, t);
+    bp.frequency.exponentialRampToValueAtTime(1900, t + 1.55);
+    bp.Q.value = 4.2;
+    o.frequency.setValueAtTime(92, t);
+    o.frequency.exponentialRampToValueAtTime(420, t + 1.55);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.14, t + 1.52);
+    g.gain.setValueAtTime(0.0001, t + 1.58);
+    o.connect(bp);
+    bp.connect(g);
+    g.connect(cabinBus);
+    o.start(t);
+    o.stop(t + 1.62);
+    setTimeout(() => deadSilence(2100), 1560);
   }
 
   function playDoorSlide(duration = 0.85, pitch = 1.0) {
@@ -318,16 +371,12 @@ window.YomiAudio = (() => {
     bp.type = "bandpass";
     bp.frequency.setValueAtTime(420 * pitch, t);
     bp.frequency.linearRampToValueAtTime(220 * pitch, t + duration);
-    bp.Q.value = 2.6;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.18, t + 0.08);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    src.connect(bp);
-    bp.connect(g);
-    g.connect(cabinBus);
-    src.start(t);
-    src.stop(t + duration + 0.05);
+    src.connect(bp); bp.connect(g); g.connect(cabinBus);
+    src.start(t); src.stop(t + duration + 0.05);
   }
 
   function playButtonClick(jammed = false) {
@@ -341,47 +390,18 @@ window.YomiAudio = (() => {
     o.frequency.exponentialRampToValueAtTime(jammed ? 68 : 190, t + 0.055);
     g.gain.setValueAtTime(0.22, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    o.connect(g);
-    g.connect(cabinBus);
-    o.start(t);
-    o.stop(t + 0.08);
+    o.connect(g); g.connect(cabinBus);
+    o.start(t); o.stop(t + 0.08);
   }
 
   function playLeverClank() {
     if (!ensure()) return;
     playSample("button_clunk", { bus: "cabin", gain: 0.9, rate: 0.62 });
-    const t = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
-    g.gain.setValueAtTime(0.24, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g);
-    g.connect(cabinBus);
-    o.start(t);
-    o.stop(t + 0.25);
   }
 
   function playSprintSteps(rate = 1.05) {
     if (!ensure()) return;
-    if (playSample("sprint_steps", { bus: "corridor", gain: 0.85, rate })) return;
-    const t = ctx.currentTime;
-    for (let i = 0; i < 5; i++) {
-      const st = t + i * 0.26;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(110, st);
-      o.frequency.exponentialRampToValueAtTime(38, st + 0.12);
-      g.gain.setValueAtTime(0.22, st);
-      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.15);
-      o.connect(g);
-      g.connect(corridorBus);
-      o.start(st);
-      o.stop(st + 0.18);
-    }
+    playSample("sprint_steps", { bus: "corridor", gain: 0.85, rate });
   }
 
   function playWhisperGlass() {
@@ -400,11 +420,8 @@ window.YomiAudio = (() => {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.22, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-    src.connect(hp);
-    hp.connect(g);
-    g.connect(cabinBus);
-    src.start(t);
-    src.stop(t + 0.07);
+    src.connect(hp); hp.connect(g); g.connect(cabinBus);
+    src.start(t); src.stop(t + 0.07);
   }
 
   function playThud() {
@@ -417,10 +434,8 @@ window.YomiAudio = (() => {
     o.frequency.exponentialRampToValueAtTime(24, t + 0.32);
     g.gain.setValueAtTime(0.55, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-    o.connect(g);
-    g.connect(cabinBus);
-    o.start(t);
-    o.stop(t + 0.42);
+    o.connect(g); g.connect(cabinBus);
+    o.start(t); o.stop(t + 0.42);
   }
 
   function playWaterDrip(hollow = false) {
@@ -435,10 +450,8 @@ window.YomiAudio = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.08, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
-    o.connect(g);
-    g.connect(corridorBus);
-    o.start(t);
-    o.stop(t + 0.16);
+    o.connect(g); g.connect(corridorBus);
+    o.start(t); o.stop(t + 0.16);
   }
 
   function playWindChime() {
@@ -453,10 +466,8 @@ window.YomiAudio = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.075, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-    o.connect(g);
-    g.connect(corridorBus);
-    o.start(t);
-    o.stop(t + 2.3);
+    o.connect(g); g.connect(corridorBus);
+    o.start(t); o.stop(t + 2.3);
   }
 
   function playWarpedMuzakNote() {
@@ -472,17 +483,12 @@ window.YomiAudio = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.045, t + 0.18);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    o.connect(g);
-    g.connect(corridorBus);
-    o.start(t);
-    o.stop(t + 1.7);
+    o.connect(g); g.connect(corridorBus);
+    o.start(t); o.stop(t + 1.7);
   }
 
   function stopAmbience() {
-    if (ambienceTimer) {
-      clearInterval(ambienceTimer);
-      ambienceTimer = null;
-    }
+    if (ambienceTimer) { clearInterval(ambienceTimer); ambienceTimer = null; }
     for (const n of ambienceNodes) {
       try { if (n.stop) n.stop(); } catch (_) {}
       try { if (n.disconnect) n.disconnect(); } catch (_) {}
@@ -520,9 +526,7 @@ window.YomiAudio = (() => {
       bp.Q.value = 0.6;
       const rg = ctx.createGain();
       rg.gain.value = 0.045;
-      rain.connect(bp);
-      bp.connect(rg);
-      rg.connect(corridorBus);
+      rain.connect(bp); bp.connect(rg); rg.connect(corridorBus);
       rain.start();
       ambienceNodes.push(rain, rg);
       ambienceTimer = setInterval(() => {
@@ -540,9 +544,7 @@ window.YomiAudio = (() => {
     const now = performance.now();
     deadUntil = now + ms;
     const t = ctx.currentTime;
-    if (!deadSaved) {
-      deadSaved = { sub: subGain.gain.value, neon: neonGain.gain.value };
-    }
+    if (!deadSaved) deadSaved = { sub: subGain.gain.value, neon: neonGain.gain.value };
     subGain.gain.setTargetAtTime(0.0001, t, 0.04);
     neonGain.gain.setTargetAtTime(0.0001, t, 0.03);
     if (liminalGain) liminalGain.gain.setTargetAtTime(0.0001, t, 0.04);
@@ -560,10 +562,7 @@ window.YomiAudio = (() => {
   }
 
   function setHeartbeat(bpm) {
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (!bpm || !ensure()) return;
     const pulse = () => {
       if (!ctx || deadUntil > performance.now()) return;
@@ -576,29 +575,26 @@ window.YomiAudio = (() => {
         o.frequency.exponentialRampToValueAtTime(28, t + off + 0.12);
         g.gain.setValueAtTime(i === 0 ? 0.22 : 0.14, t + off);
         g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.15);
-        o.connect(g);
-        g.connect(cabinBus);
-        o.start(t + off);
-        o.stop(t + off + 0.18);
+        o.connect(g); g.connect(cabinBus);
+        o.start(t + off); o.stop(t + off + 0.18);
       });
     };
     pulse();
     heartbeatTimer = setInterval(pulse, Math.round(60000 / bpm));
   }
 
-  function pauseAll() {
-    if (ctx && ctx.state === "running") ctx.suspend().catch(() => {});
-  }
-  function resumeAll() {
-    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
-  }
+  function pauseAll() { if (ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }
+  function resumeAll() { if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {}); }
 
   return {
     ensure,
+    setSoundBank,
     setDoorOpen,
     setDepth,
     setMotor,
     playBing,
+    playSoothingContrast,
+    playTensionFakeout,
     playDoorSlide,
     playButtonClick,
     playLeverClank,
@@ -607,6 +603,7 @@ window.YomiAudio = (() => {
     playFlickerSnap,
     playThud,
     setAmbience,
+    stopAmbience,
     deadSilence,
     setHeartbeat,
     pauseAll,

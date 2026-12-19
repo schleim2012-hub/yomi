@@ -3,78 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#050607" />
+  <meta name="theme-color" content="#040506" />
   <title>YOMI</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app" class="app">
-    <div id="stage" class="stage" data-view="front">
-      <!-- Front View: Blick aus dem Fahrstuhl -->
-      <div id="view-front" class="view view-front">
-        <div id="corridor-wrap" class="corridor-wrap">
-          <img id="scene-img" class="scene-media" src="assets/scene_guard.png" alt="" draggable="false" />
-          <video id="scene-video" class="scene-media hidden" playsinline muted loop preload="auto"></video>
-          <div id="corridor-tint" class="corridor-tint"></div>
-          <div id="shaft-veil" class="shaft-veil"></div>
+    <div id="stage" class="stage" data-skin="normal">
+      <!-- Durchgehende 3D-Ego-Kabine mit stufenlosem Kopfdrehen -->
+      <div id="cabin-viewport" class="cabin-viewport">
+        <div id="cabin-rig" class="cabin-rig">
+          <!-- FRONTWAND: Türen, Flur dahinter, LED-Anzeige, physisches Metall-Bedienfeld -->
+          <div id="wall-front" class="cabin-wall wall-front">
+            <div id="corridor-wrap" class="corridor-wrap">
+              <img id="scene-img" class="scene-media" src="assets/scene_chase_woman.png" alt="" draggable="false" />
+              <div id="corridor-tint" class="corridor-tint"></div>
+              <div id="shaft-veil" class="shaft-veil"></div>
+            </div>
+
+            <div id="door-window" class="door-window">
+              <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
+              <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
+            </div>
+
+            <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
+
+            <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
+
+            <div id="led-panel" class="led-panel">
+              <span id="led-arrow" class="led-arrow">▼</span>
+              <span id="led-floor" class="led-floor">B1</span>
+            </div>
+
+            <!-- Physische Touch-Zonen direkt auf der fotografierten Bedientafel rechts -->
+            <div id="panel-close-glow" class="panel-glow locked" aria-hidden="true"></div>
+            <button id="btn-panel-close" class="panel-hit panel-close" type="button" aria-label="Tür schließen"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="1" aria-label="Etagenknopf"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="2" aria-label="Etagenknopf"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="3" aria-label="Etagenknopf"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="4" aria-label="Etagenknopf"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="5" aria-label="Etagenknopf"></button>
+            <button class="panel-hit panel-floor" type="button" data-floor="6" aria-label="Etagenknopf"></button>
+            <div class="corner-trim corner-left" aria-hidden="true"></div>
+            <div class="corner-trim corner-right" aria-hidden="true"></div>
+          </div>
+
+          <!-- LINKE WAND: Nach unten verästelte U-Bahn-Traumkarte -->
+          <div id="wall-left" class="cabin-wall wall-left">
+            <canvas id="map-canvas" class="map-canvas"></canvas>
+            <div class="corner-trim corner-left" aria-hidden="true"></div>
+            <div class="corner-trim corner-right" aria-hidden="true"></div>
+          </div>
+
+          <!-- RECHTE WAND: Verkratzter Spiegel (mit Anomalie-Layer) & Notfall-Kasten/Hebel -->
+          <div id="wall-right" class="cabin-wall wall-right">
+            <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
+            <div id="mirror-anomaly" class="mirror-anomaly" aria-hidden="true">
+              <img id="mirror-anomaly-img" class="mirror-anomaly-img" src="assets/scene_grey_figure.png" alt="" draggable="false" />
+            </div>
+            <button id="btn-mirror" class="hotspot-mirror" type="button" aria-label="Spiegel"></button>
+            <button id="btn-lever" class="hotspot-lever" type="button" aria-label="Not-Hebel"></button>
+            <div class="corner-trim corner-left" aria-hidden="true"></div>
+            <div class="corner-trim corner-right" aria-hidden="true"></div>
+          </div>
+
+          <!-- Decke & Boden der 3D-Kabine (verhindert Lücken beim Kopfdrehen) -->
+          <div class="cabin-cap wall-ceil" aria-hidden="true"></div>
+          <div class="cabin-cap wall-floor" aria-hidden="true"></div>
         </div>
-
-        <div id="door-window" class="door-window">
-          <img id="door-left" class="door door-left" src="assets/door_left.png" alt="" draggable="false" />
-          <img id="door-right" class="door door-right" src="assets/door_right.png" alt="" draggable="false" />
-        </div>
-
-        <!-- Subtiler Präsenz-Schatten, wenn ein Mensch sicher in die Kabine tritt -->
-        <div id="cabin-presence" class="cabin-presence" aria-hidden="true"></div>
-
-        <img id="elevator-frame" class="elevator-frame" src="assets/elevator_frame.png" alt="" draggable="false" />
-
-        <div id="led-panel" class="led-panel">
-          <span id="led-arrow" class="led-arrow">▼</span>
-          <span id="led-floor" class="led-floor">B1</span>
-        </div>
-
-        <!-- Physische Touch-Zonen exakt auf der fotografierten Metall-Bedientafel rechts -->
-        <div id="panel-close-glow" class="panel-glow locked" aria-hidden="true"></div>
-        <button id="btn-panel-close" class="panel-hit panel-close" type="button" aria-label="Tür schließen"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="1" aria-label="Etagenknopf"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="2" aria-label="Etagenknopf"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="3" aria-label="Etagenknopf"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="4" aria-label="Etagenknopf"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="5" aria-label="Etagenknopf"></button>
-        <button class="panel-hit panel-floor" type="button" data-floor="6" aria-label="Etagenknopf"></button>
       </div>
 
-      <!-- Linke Kabinenwand: nach unten verästelte U-Bahn-Traumkarte (Wisch nach rechts) -->
-      <div id="view-map" class="view view-map">
-        <canvas id="map-canvas" class="map-canvas"></canvas>
+      <!-- Augenwinkel-Schatten beim Drehen -->
+      <div id="peripheral-shadow" class="peripheral-shadow" aria-hidden="true"></div>
+
+      <!-- Farbig verfremdete Rückblende (Flashback früherer Fahrten) -->
+      <div id="flashback-layer" class="flashback-layer hidden" aria-hidden="true">
+        <img id="flashback-img" class="flashback-img" src="" alt="" draggable="false" />
       </div>
 
-      <!-- Rechte Kabinenwand: Notfall-Kasten / Hebel & rostiger Spiegel (Wisch nach links) -->
-      <div id="view-side" class="view view-side">
-        <img id="side-img" class="side-img" src="assets/elevator_side.png" alt="" draggable="false" />
-        <button id="btn-mirror" class="hotspot-mirror" type="button" aria-label="Spiegel berühren"></button>
-        <button id="btn-lever" class="hotspot-lever" type="button" aria-label="Not-Hebel ziehen"></button>
+      <!-- Seltener surrealer 480p-Traum-Blitz -->
+      <div id="dream-clip-layer" class="dream-clip-layer hidden" aria-hidden="true">
+        <video id="dream-clip-video" class="dream-clip-video" playsinline muted preload="auto"></video>
       </div>
 
-      <div id="flicker-layer" class="flicker-layer"></div>
-      <div id="grain-layer" class="grain-layer"></div>
-      <div id="vignette-layer" class="vignette-layer"></div>
+      <!-- Blend-Blitz (lautlose graue Gestalt) & Flackern & 35mm-Filmkorn -->
+      <div id="white-flash" class="white-flash" aria-hidden="true"></div>
+      <div id="flicker-layer" class="flicker-layer" aria-hidden="true"></div>
+      <div id="grain-layer" class="grain-layer" aria-hidden="true"></div>
+      <div id="vignette-layer" class="vignette-layer" aria-hidden="true"></div>
     </div>
 
-    <!-- Titelbildschirm -->
-    <div id="title-screen" class="overlay title-screen">
-      <div class="title-inner">
-        <div class="title-run-tag">PROJECT</div>
-        <h1 class="title-logo">YOMI</h1>
-        <p class="title-sub">NUR NACH UNTEN</p>
-        <button id="btn-start" class="btn-metal" type="button">EINSTEIGEN</button>
-        <p class="title-hint">Für das volle Erlebnis: Kopfhörer aufsetzen.</p>
-      </div>
+    <!-- Minimalistischer Startbildschirm: NUR Name YOMI über echtem 480p-Loop-Video -->
+    <div id="title-screen" class="overlay title-screen" role="button" tabindex="0" aria-label="YOMI starten">
+      <video id="title-video" class="title-video" src="assets/video/title_loop.mp4" poster="assets/video/title_poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+      <div class="title-scrim" aria-hidden="true"></div>
+      <h1 class="title-logo">YOMI</h1>
     </div>
 
-    <!-- Kryptische Traum-Skala zwischen den Fahrten -->
+    <!-- Kryptische Traum-Skala zwischen endlosen Fahrten (kein Game Over) -->
     <div id="dream-screen" class="overlay dream-screen hidden">
       <div class="dream-inner">
         <div id="dream-run" class="dream-run">FAHRT 02</div>
