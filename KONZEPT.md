@@ -116,3 +116,20 @@ Der Fahrstuhl fährt **immer nur nach unten**. Jede Interaktion (wen du reinläs
   - Foto-Flure + freigestellte 2D-Foto-Figuren mit subtiler Bewegung (Atmen, Kopfneigung, passender Bodenschatten & Farblook) für ruhige/hintere Szenen.
   - 3–4 Einzelbilder im Blackout-Schnitt für Bewegung im Dunkeln.
   - Wiederverwendbare Flur-Mutationen (anderes Licht, Nebel, Sound, Details) statt alles komplett neu zu bauen.
+
+---
+
+## 9. Tiefe Traum-Mechaniken (Recherche-Erkenntnisse für Endlos-Wiederspielwert, 2026-12-19)
+
+1. **4-Schichten-Transformationszyklus (Welt-Häute):**
+   - Alle paar Fahrten/Tiefen mischen sich neue visuelle „Häute“ unter bekannte Flure und die Kabine: Normal → Schrift/Symbole an den Wänden (japanische Traum-Fragmente) → Tiefrot/Verzerrt → Surreal-Grell/Liminal. So wirken selbst wiederkehrende Orte endlos fremd.
+2. **Kombinatorische Klang-Bänke:**
+   - Jeder Flur mischt Grund-Brummen, Hall, Frequenz-Schwebungen und Hintergrund-Geräusche immer wieder neu, sodass derselbe Ort beim zweiten Besuch völlig anders klingt.
+3. **Seltene versteckte surreale Video-Clips („Traum-Blitze“):**
+   - Werden durch seltene Auslöser gezündet (z. B. langes Starren in den Spiegel, ruhiges Ausharren vor einer stillen Gestalt ohne Knopf-Druck, oder das Erreichen bestimmter Zweige auf der U-Bahn-Karte) — spielen völlig unerklärt kurze, surreale Clips ab (wie unerwartete „unspielbare Zwischen-Etagen“).
+4. **Seltene lautlose „Gedächtnis-Gestalt“:**
+   - Taucht selten auf bestimmten Fahrten auf, bewegt sich schnurgerade auf den Lift zu, löst beim Kontakt einen hellen Blitz aus, löscht alte Markierungen auf der U-Bahn-Karte und kippt die Traum-Koordinaten extrem — wodurch geheime, extrem seltene Ereignisse überhaupt erst erreichbar werden.
+5. **Unbewusste Rückblenden (Flashbacks):**
+   - Nach vielen Fahrten blitzen im Fahrstuhl sekundenkurze, farbig getönte Erinnerungs-Fetzen früherer Begegnungen (mit fremdem Sound) auf — wie echte Traumerinnerungen.
+6. **Komplett endlos (kein Game Over):**
+   - Jeder Absturz oder jede Begegnung ist niemals das Ende, sondern nur der Sprung in die nächste Fahrt (`Fahrt 01`, `02`, …, `100+`), bei der die U-Bahn-Karte alte Spuren langsam verblassen lässt und neue Zweige öffnet.

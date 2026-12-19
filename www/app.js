@@ -1,8 +1,7 @@
 (() => {
-  const STORAGE_KEY = "yomi_proto_v1";
+  const STORAGE_KEY = "yomi_v03_state";
 
   const stage = document.getElementById("stage");
-  const hud = document.getElementById("hud");
   const titleScreen = document.getElementById("title-screen");
   const dreamScreen = document.getElementById("dream-screen");
   const dreamRunEl = document.getElementById("dream-run");
@@ -12,24 +11,21 @@
   const sceneImg = document.getElementById("scene-img");
   const sceneVideo = document.getElementById("scene-video");
   const corridorTint = document.getElementById("corridor-tint");
+  const shaftVeil = document.getElementById("shaft-veil");
+  const cabinPresence = document.getElementById("cabin-presence");
   const doorLeft = document.getElementById("door-left");
   const doorRight = document.getElementById("door-right");
   const elevatorFrame = document.getElementById("elevator-frame");
+  const ledPanel = document.getElementById("led-panel");
   const ledFloor = document.getElementById("led-floor");
   const ledArrow = document.getElementById("led-arrow");
-  const ledPower = document.getElementById("led-power");
-  const ledWard = document.getElementById("led-ward");
-  const ledCurse = document.getElementById("led-curse");
   const flickerLayer = document.getElementById("flicker-layer");
 
   const btnStart = document.getElementById("btn-start");
-  const btnClose = document.getElementById("btn-close");
-  const jamTicks = document.getElementById("jam-ticks");
-  const tickEls = Array.from(jamTicks.querySelectorAll(".jtick"));
-  const whisperEl = document.getElementById("whisper");
-
-  const tabSide = document.getElementById("tab-side");
-  const tabFront = document.getElementById("tab-front");
+  const btnClose = document.getElementById("btn-panel-close");
+  const closeGlow = document.getElementById("panel-close-glow");
+  const floorBtns = Array.from(document.querySelectorAll(".panel-floor"));
+  const mapCanvas = document.getElementById("map-canvas");
   const btnLever = document.getElementById("btn-lever");
   const btnMirror = document.getElementById("btn-mirror");
 
@@ -38,41 +34,97 @@
       id: "guard",
       kind: "helpful",
       image: "assets/scene_guard.png",
-      video: null,
       ambience: "horror",
+      durationMs: 7400,
+      closeMode: "normal",
+      deltaAllow: { surreal: -0.08, mood: 0.20, liminal: -0.05 },
+      deltaDeny: { surreal: 0.10, mood: -0.14, liminal: 0.06 },
+    },
+    {
+      id: "chase_woman",
+      kind: "chase",
+      image: "assets/scene_chase_woman.png",
+      ambience: "horror",
+      durationMs: 8200,
+      rescueAt: 0.50,
+      closeMode: "jammed",
+      tapsRequired: 10,
+      deltaRescue: { surreal: 0.04, mood: 0.18, liminal: -0.04 },
+      deltaEarly: { surreal: 0.14, mood: -0.24, liminal: 0.08 },
+    },
+    {
+      id: "oldman_slow",
+      kind: "helpful",
+      image: "assets/scene_oldman_slow.png",
+      ambience: "horror",
+      durationMs: 9600,
+      closeMode: "normal",
+      deltaAllow: { surreal: -0.06, mood: 0.26, liminal: -0.04 },
+      deltaDeny: { surreal: 0.12, mood: -0.20, liminal: 0.08 },
+    },
+    {
+      id: "wheelchair_empty",
+      kind: "liminal",
+      image: "assets/scene_wheelchair_empty.png",
+      ambience: "liminal",
       durationMs: 7600,
       closeMode: "normal",
-      cue: "Ruhige Schritte. Eine Taschenlampe tastet den Flur ab.",
-      allowCue: "Er nickt stumm. Die Steuerung fühlt sich ruhiger an.",
-      denyCue: "Die Tür schließt sich vor seinem Blick.",
-      deltaAllow: { surreal: -0.08, mood: 0.22, liminal: -0.05 },
-      deltaDeny: { surreal: 0.12, mood: -0.14, liminal: 0.08 },
+      deltaAllow: { surreal: 0.20, mood: -0.06, liminal: 0.30 },
+      deltaDeny: { surreal: 0.06, mood: -0.04, liminal: 0.14 },
+    },
+    {
+      id: "impostor_guard",
+      kind: "tricky",
+      image: "assets/scene_impostor_guard.png",
+      ambience: "horror",
+      durationMs: 7000,
+      closeMode: "delayed",
+      whisperWindow: true,
+      deltaAllow: { surreal: 0.30, mood: -0.34, liminal: 0.12 },
+      deltaDeny: { surreal: 0.06, mood: 0.08, liminal: 0.04 },
+    },
+    {
+      id: "worker_duo",
+      kind: "chase",
+      image: "assets/scene_worker_duo.png",
+      ambience: "horror",
+      durationMs: 8600,
+      rescueAt: 0.54,
+      closeMode: "jammed",
+      tapsRequired: 11,
+      deltaRescue: { surreal: -0.02, mood: 0.22, liminal: -0.05 },
+      deltaEarly: { surreal: 0.14, mood: -0.22, liminal: 0.06 },
+    },
+    {
+      id: "white_ghost",
+      kind: "threat_flicker",
+      image: "assets/scene_white_ghost.png",
+      imageNear: "assets/scene_white_ghost.png",
+      ambience: "horror",
+      durationMs: 8200,
+      closeMode: "jammed",
+      tapsRequired: 12,
+      needsPowerReset: false,
+      whisperWindow: true,
+      deltaDeny: { surreal: 0.22, mood: -0.14, liminal: 0.14 },
     },
     {
       id: "tricky",
       kind: "tricky",
       image: "assets/scene_tricky.png",
-      video: null,
       ambience: "horror",
       durationMs: 7200,
       closeMode: "delayed",
-      cue: "Sie lächelt. Ihr Schatten zeigt in die falsche Richtung.",
-      allowCue: "Kälte zieht in die Kabine. Das Licht wird schwächer.",
-      denyCue: "Ihr Lächeln bleibt hinter dem Stahl.",
-      deltaAllow: { surreal: 0.25, mood: -0.28, liminal: 0.1 },
+      deltaAllow: { surreal: 0.24, mood: -0.26, liminal: 0.10 },
       deltaDeny: { surreal: 0.05, mood: 0.06, liminal: 0.04 },
     },
     {
       id: "liminal_hall",
       kind: "liminal",
       image: "assets/scene_liminal.png",
-      video: null,
       ambience: "liminal",
       durationMs: 8400,
       closeMode: "normal",
-      cue: "Niemand da. Nur feuchte Kacheln und eine ferne Durchsage.",
-      allowCue: "Das leere Echo bleibt noch lange in deinen Ohren.",
-      denyCue: "Selbst hinter der Tür hörst du das ferne Brummen.",
       deltaAllow: { surreal: 0.22, mood: 0.0, liminal: 0.34 },
       deltaDeny: { surreal: 0.08, mood: -0.06, liminal: 0.18 },
     },
@@ -81,14 +133,12 @@
       kind: "threat_flicker",
       image: "assets/scene_threat_far.png",
       imageNear: "assets/scene_threat_near.png",
-      video: null,
       ambience: "horror",
       durationMs: 8800,
       closeMode: "jammed",
       tapsRequired: 12,
       needsPowerReset: true,
-      cue: "Es rührt sich nicht — solange das Licht brennt.",
-      denyCue: "Ein dumpfer Schlag gegen den Stahl. Gerade noch zu.",
+      whisperWindow: true,
       deltaDeny: { surreal: 0.16, mood: -0.12, liminal: 0.06 },
     },
     {
@@ -96,385 +146,402 @@
       kind: "threat_sprint",
       image: "assets/scene_threat_far.png",
       imageNear: "assets/scene_threat_near.png",
-      video: null,
-      ambience: "silence",
+      ambience: "horror",
       durationMs: 6800,
       closeMode: "jammed",
       tapsRequired: 14,
       needsPowerReset: false,
-      cue: "Plötzliche Stille. Der Knopf klemmt — schnell drücken!",
-      denyCue: "Fingernägel kratzen kurz am Türspalt.",
-      deltaDeny: { surreal: 0.18, mood: -0.18, liminal: 0.04 },
+      whisperWindow: true,
+      deltaDeny: { surreal: 0.18, mood: -0.14, liminal: 0.08 },
     },
     {
-      id: "pleasant_corridor",
+      id: "pleasant_lantern",
       kind: "pleasant",
       image: "assets/scene_pleasant.png",
-      video: null,
       ambience: "pleasant",
-      durationMs: 7800,
+      durationMs: 8000,
       closeMode: "normal",
-      cue: "Warmes Laternenlicht und leiser Regen. Seltsam friedlich.",
-      allowCue: "Für einen Moment fällt die Anspannung ab.",
-      denyCue: "Die Wärme verschwindet hinter dem kalten Metall.",
-      deltaAllow: { surreal: 0.1, mood: 0.36, liminal: 0.08 },
-      deltaDeny: { surreal: 0.06, mood: -0.1, liminal: 0.05 },
+      deltaAllow: { surreal: 0.10, mood: 0.34, liminal: 0.08 },
+      deltaDeny: { surreal: 0.06, mood: -0.10, liminal: 0.06 },
     },
   ];
 
   let state = loadState();
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && typeof saved.run === "number") return saved;
-    } catch {}
-    return {
-      run: 1,
-      floor: 1,
-      surreal: 0,
-      mood: -0.1,
-      liminal: 0.1,
-      ward: 0,
-      curse: 0,
-      smoothBtn: 0,
-      history: [],
-    };
-  }
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-  }
-
   let phase = "title";
-  let sideOpen = false;
+  let viewPos = "front";
   let currentEncounter = null;
   let doorOpenAmount = 0;
   let doorTarget = 0;
-  let approachProgress = 0;
-  let threatStage = 0;
-  let powerDown = false;
-  let forcedWaitUntil = 0;
-  let delayTimer = null;
+  let encounterProgress = 0;
+  let chaseHumanSaved = false;
+  let chaseSprintFired = false;
   let tapsDone = 0;
-  let tapsNeeded = 12;
-  let flickerCooldown = 0;
-  let blackoutActive = false;
-  let whisperTimer = null;
-  let floorIndexInRun = 0;
+  let tapsNeeded = 1;
+  let powerDown = false;
+  let delayPending = false;
   let lastFrameTs = 0;
-  let shakeAmp = 0;
+  let lastFlickerStep = 0;
+  let lastPressTs = 0;
+  let touchStartX = 0;
+  let touchStartY = 0;
 
-  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
-
-  function showWhisper(text, ms = 3200) {
-    if (whisperTimer) clearTimeout(whisperTimer);
-    whisperEl.textContent = text;
-    whisperEl.classList.add("visible");
-    whisperTimer = setTimeout(() => whisperEl.classList.remove("visible"), ms);
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
   }
 
-  function updateStatusLeds() {
-    ledPower.className = "mini-led " + (powerDown ? "danger" : "on");
-    ledWard.className = "mini-led " + (state.ward > 0 ? "ward" : "");
-    ledCurse.className = "mini-led " + (state.curse > 0 ? "warn" : "");
-    tabSide.classList.toggle("alert", powerDown);
-    btnLever.classList.toggle("needs-pull", powerDown);
-    btnLever.classList.toggle("pulled", !powerDown);
+  function defaultState() {
+    return {
+      run: 1,
+      floor: 0,
+      surreal: -0.18,
+      mood: 0.0,
+      liminal: 0.12,
+      protection: 0,
+      curse: 0,
+      rescued: 0,
+      panicCount: 0,
+      lastId: null,
+      visits: [],
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      return Object.assign(defaultState(), JSON.parse(raw));
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  window.saveGame = () => saveState();
+  window.goBack = () => {
+    if (viewPos !== "front") {
+      setView("front");
+      return true;
+    }
+    return false;
+  };
+
+  function lookingAway() {
+    return viewPos !== "front";
+  }
+
+  function setView(v) {
+    viewPos = v;
+    stage.setAttribute("data-view", v);
+    if (v === "map") drawFloorMap();
   }
 
   function updateElevatorMutation() {
     let src = "assets/elevator_frame.png";
-    if (state.liminal >= 0.52) {
+    if (state.liminal > 0.56) {
       src = "assets/elevator_mut_surreal.png";
-    } else if (state.run >= 3 || state.surreal >= 0.55 || state.mood <= -0.55) {
+    } else if (state.mood < -0.34 || state.curse > 0) {
       src = "assets/elevator_mut_rust.png";
-    } else if (state.run >= 2 || state.curse > 0 || state.surreal >= 0.25) {
+    } else if (state.floor >= 3 || state.surreal > 0.25) {
       src = "assets/elevator_mut_damp.png";
     }
-    if (!elevatorFrame.src.endsWith(src)) {
-      elevatorFrame.src = src;
+    if (!elevatorFrame.src.endsWith(src)) elevatorFrame.src = src;
+
+    ledPanel.classList.remove("liminal", "pleasant", "off");
+    if (powerDown) {
+      ledPanel.classList.add("off");
+    } else if (currentEncounter && currentEncounter.kind === "pleasant") {
+      ledPanel.classList.add("pleasant");
+    } else if (state.liminal > 0.55 || (currentEncounter && currentEncounter.kind === "liminal")) {
+      ledPanel.classList.add("liminal");
+    }
+
+    const depth = clamp((state.floor / 14) + Math.max(0, state.surreal) * 0.4 + state.liminal * 0.25, 0, 1);
+    window.YomiAudio.setDepth(depth);
+  }
+
+  function floorLabel(num) {
+    if (state.surreal > 0.62 && Math.random() < 0.32) {
+      const weird = ["B?", "B44", "B00", "B--", "B4F"];
+      return weird[Math.floor(Math.random() * weird.length)];
+    }
+    return "B" + num;
+  }
+
+  function updateCloseGlow() {
+    closeGlow.className = "panel-glow";
+    if (phase !== "encounter" || powerDown) {
+      closeGlow.classList.add("locked");
+      return;
+    }
+    const mode = currentEncounter ? currentEncounter._effectiveMode : "normal";
+    if (currentEncounter && currentEncounter.kind === "chase" && chaseHumanSaved) {
+      closeGlow.classList.add("jammed");
+    } else if (currentEncounter && currentEncounter.kind === "chase") {
+      closeGlow.classList.add("chase-ready");
+    } else if (mode === "jammed") {
+      closeGlow.classList.add("jammed");
+    } else if (mode === "delayed" || delayPending) {
+      closeGlow.classList.add("delayed");
     }
   }
 
-  function formatFloorLabel(floorNum) {
-    if (state.surreal > 0.45 && Math.random() < 0.28) {
-      const glitches = ["B44", "B?", "B00", "B--"];
-      return glitches[Math.floor(Math.random() * glitches.length)];
+  function showPresencePass() {
+    cabinPresence.classList.add("show");
+    setTimeout(() => cabinPresence.classList.remove("show"), 950);
+  }
+
+  function pickEncounter() {
+    if (state.run === 1 && state.floor === 1) return ENCOUNTERS.find((e) => e.id === "chase_woman");
+    if (state.run === 1 && state.floor === 2) return ENCOUNTERS.find((e) => e.id === "oldman_slow");
+    if (state.run === 1 && state.floor === 3) return ENCOUNTERS.find((e) => e.id === "impostor_guard");
+    if (state.run === 1 && state.floor === 4) return ENCOUNTERS.find((e) => e.id === "wheelchair_empty");
+    if (state.run === 1 && state.floor === 5) return ENCOUNTERS.find((e) => e.id === "worker_duo");
+
+    const pool = ENCOUNTERS.filter((e) => e.id !== state.lastId);
+    const weights = pool.map((e) => {
+      let w = 1.0;
+      if (e.kind === "liminal") w += Math.max(0, state.liminal * 1.4);
+      if (e.kind === "pleasant") w += state.mood > 0.12 ? 0.9 : 0.35;
+      if (e.kind === "chase") w += 0.65;
+      if (e.kind === "threat_flicker" || e.kind === "threat_sprint") w += state.mood < -0.15 ? 0.9 : 0.45;
+      if (e.kind === "tricky") w += state.surreal > 0.15 ? 0.8 : 0.45;
+      return w;
+    });
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return pool[i];
     }
-    return "B" + floorNum;
+    return pool[0];
   }
 
-  function setCloseButtonVisual(mode) {
-    btnClose.classList.remove("ready", "delayed", "jammed", "locked");
-    btnClose.classList.add(mode);
-    const showTicks = mode === "jammed";
-    jamTicks.classList.toggle("visible", showTicks);
-    if (showTicks) {
-      const ratio = tapsDone / Math.max(1, tapsNeeded);
-      const lit = Math.round(ratio * tickEls.length);
-      tickEls.forEach((el, idx) => el.classList.toggle("lit", idx < lit));
-    }
-  }
-
-  function applyDoorPositions() {
-    const pct = doorOpenAmount * 94;
-    doorLeft.style.transform = "translateX(" + (-pct) + "%)";
-    doorRight.style.transform = "translateX(" + pct + "%)";
-  }
-
-  function setSideView(open) {
-    sideOpen = open;
-    stage.classList.toggle("show-side", open);
-    tabSide.classList.toggle("hidden", open);
-    tabFront.classList.toggle("hidden", !open);
-  }
-
-  function setSceneMedia(enc, useNear = false) {
-    const imgSrc = useNear && enc.imageNear ? enc.imageNear : enc.image;
-    if (enc.video && !useNear) {
-      sceneImg.classList.add("hidden");
-      sceneVideo.classList.remove("hidden");
-      if (sceneVideo.src !== enc.video) {
-        sceneVideo.src = enc.video;
-        sceneVideo.play().catch(() => {});
-      }
-    } else {
-      sceneVideo.classList.add("hidden");
-      sceneImg.classList.remove("hidden");
-      const curSrc = sceneImg.getAttribute("src") || "";
-      if (!curSrc.endsWith(imgSrc)) {
-        sceneImg.src = imgSrc;
-      }
-    }
+  function applySceneMedia(enc, near = false) {
+    sceneVideo.classList.add("hidden");
+    sceneImg.classList.remove("hidden");
+    const targetSrc = near && enc.imageNear ? enc.imageNear : enc.image;
+    if (!sceneImg.src.endsWith(targetSrc)) sceneImg.src = targetSrc;
 
     if (enc.kind === "liminal") {
-      corridorTint.style.background =
-        "radial-gradient(ellipse at 50% 45%, rgba(120,210,215,0.06) 20%, rgba(0,12,14,0.52) 100%)";
+      corridorTint.style.background = "rgba(60, 120, 118, 0.25)";
+      corridorTint.style.opacity = "0.65";
     } else if (enc.kind === "pleasant") {
-      corridorTint.style.background =
-        "radial-gradient(ellipse at 50% 45%, rgba(255,180,95,0.08) 25%, rgba(12,6,2,0.44) 100%)";
+      corridorTint.style.background = "rgba(180, 110, 55, 0.18)";
+      corridorTint.style.opacity = "0.45";
+    } else if (state.curse > 0) {
+      corridorTint.style.background = "rgba(80, 18, 18, 0.25)";
+      corridorTint.style.opacity = "0.55";
     } else {
-      corridorTint.style.background =
-        "radial-gradient(ellipse at 50% 45%, transparent 32%, rgba(0,0,0,0.58) 100%)";
+      corridorTint.style.opacity = "0";
     }
-  }
-
-  function pickNextEncounter() {
-    if (state.run === 1 && floorIndexInRun < 6) {
-      const order = ["guard", "tricky", "liminal_hall", "threat_flicker", "pleasant_corridor", "threat_sprint"];
-      return ENCOUNTERS.find((e) => e.id === order[floorIndexInRun]);
-    }
-    const weights = ENCOUNTERS.map((e) => {
-      let w = 1.0;
-      if (e.kind === "liminal") w += state.liminal * 2.2;
-      if (e.kind === "pleasant") w += Math.max(0, state.mood + 0.35) * 1.8;
-      if (e.kind === "threat_flicker" || e.kind === "threat_sprint") w += Math.max(0, -state.mood + 0.35) * 1.6 + Math.max(0, state.surreal) * 0.8;
-      if (e.kind === "tricky") w += Math.max(0, state.surreal + 0.25) * 1.4;
-      if (currentEncounter && e.id === currentEncounter.id) w *= 0.2;
-      return Math.max(0.15, w);
-    });
-    const total = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * total;
-    for (let i = 0; i < ENCOUNTERS.length; i++) {
-      r -= weights[i];
-      if (r <= 0) return ENCOUNTERS[i];
-    }
-    return ENCOUNTERS[0];
-  }
-
-  function shiftDream(delta) {
-    if (!delta) return;
-    state.surreal = clamp(state.surreal + (delta.surreal || 0), -1, 1);
-    state.mood = clamp(state.mood + (delta.mood || 0), -1, 1);
-    state.liminal = clamp(state.liminal + (delta.liminal || 0), 0, 1);
-    saveState();
   }
 
   function beginDescent() {
     phase = "descending";
-    if (delayTimer) { clearTimeout(delayTimer); delayTimer = null; }
-    setSideView(false);
-    powerDown = false;
-    blackoutActive = false;
-    flickerLayer.style.opacity = "0";
-    YomiAudio.setHeartbeat(0);
-    YomiAudio.setMotor(true);
-    setCloseButtonVisual("locked");
-    updateElevatorMutation();
-    updateStatusLeds();
-
     doorTarget = 0;
-    ledArrow.style.opacity = "1";
+    powerDown = false;
+    delayPending = false;
+    btnLever.classList.remove("alert");
+    shaftVeil.classList.add("active");
+    updateCloseGlow();
+    window.YomiAudio.setMotor(true);
+    window.YomiAudio.setHeartbeat(0);
+
+    state.floor += 1;
+    const nextEnc = pickEncounter();
+    state.lastId = nextEnc.id;
+    currentEncounter = Object.assign({}, nextEnc);
+
+    applySceneMedia(currentEncounter, false);
+    ledArrow.textContent = "▼";
+    ledFloor.textContent = floorLabel(state.floor);
+    updateElevatorMutation();
+    saveState();
+
+    const rideMs = 2000 + Math.random() * 900;
+    setTimeout(() => {
+      if (phase !== "descending") return;
+      arriveAtFloor();
+    }, rideMs);
+  }
+
+  function arriveAtFloor() {
+    window.YomiAudio.setMotor(false);
+    shaftVeil.classList.remove("active");
+    const detune = -(state.floor * 4 + Math.max(0, state.surreal) * 40 + state.liminal * 30);
+    window.YomiAudio.playBing(detune);
+
+    if (currentEncounter.whisperWindow) {
+      setTimeout(() => window.YomiAudio.playWhisperGlass(), 240);
+    }
 
     setTimeout(() => {
       if (phase !== "descending") return;
-      ledFloor.textContent = formatFloorLabel(state.floor);
-      YomiAudio.setMotor(false);
-      YomiAudio.playBing(state.surreal > 0.35 ? -0.04 : 0);
-      openFloor();
-    }, 1500);
+      openEncounter();
+    }, 620);
   }
 
-  function openFloor() {
-    currentEncounter = pickNextEncounter();
-    floorIndexInRun++;
-    phase = "open";
-    approachProgress = 0;
-    threatStage = 0;
+  function openEncounter() {
+    phase = "opening";
+    encounterProgress = 0;
+    chaseHumanSaved = false;
+    chaseSprintFired = false;
     tapsDone = 0;
-    flickerCooldown = 1400;
+    lastFlickerStep = 0;
 
-    let mode = currentEncounter.closeMode;
-    tapsNeeded = currentEncounter.tapsRequired || 12;
-    if (state.curse > 0 && mode === "normal" && Math.random() < 0.45) {
-      mode = "delayed";
-    }
-    if (state.curse > 0 && mode === "jammed") {
-      tapsNeeded = Math.min(15, tapsNeeded + 2);
-    }
-    if (state.smoothBtn > 0 && mode === "delayed") {
-      mode = "normal";
-      state.smoothBtn--;
-    }
-
+    let mode = currentEncounter.closeMode || "normal";
+    if (state.curse > 0 && mode === "normal" && Math.random() < 0.55) mode = "delayed";
     currentEncounter._effectiveMode = mode;
-    powerDown = Boolean(currentEncounter.needsPowerReset || (state.curse > 1 && Math.random() < 0.3));
+    tapsNeeded = mode === "jammed" ? (currentEncounter.tapsRequired || 12) : 1;
+    if (state.protection > 0 && tapsNeeded > 6) tapsNeeded = Math.max(6, tapsNeeded - 3);
 
-    forcedWaitUntil = 0;
-    if (floorIndexInRun >= 3 && mode !== "jammed" && !powerDown && Math.random() < 0.25) {
-      forcedWaitUntil = performance.now() + 2300;
-      showWhisper("Tür-Reset … kurz warten.");
-    } else if (powerDown) {
-      showWhisper("Stromabfall — nach rechts zum Not-Hebel!");
+    powerDown = Boolean(currentEncounter.needsPowerReset);
+    if (powerDown) {
+      btnLever.classList.add("alert");
+      flickerLayer.style.opacity = "0.52";
+      window.YomiAudio.playFlickerSnap();
     } else {
-      showWhisper(currentEncounter.cue);
+      btnLever.classList.remove("alert");
+      flickerLayer.style.opacity = "0";
     }
 
-    setSceneMedia(currentEncounter, false);
-    YomiAudio.setAmbience(currentEncounter.ambience);
-    YomiAudio.playDoorSlide(0.9, 0.95);
+    updateElevatorMutation();
+    window.YomiAudio.setAmbience(currentEncounter.ambience || "horror");
+    window.YomiAudio.playDoorSlide(0.95, 1.0 - Math.max(0, state.surreal) * 0.12);
     doorTarget = 1;
 
-    if (powerDown || forcedWaitUntil > performance.now()) {
-      setCloseButtonVisual("locked");
-    } else {
-      setCloseButtonVisual(mode === "jammed" ? "jammed" : mode === "delayed" ? "delayed" : "ready");
-    }
+    setTimeout(() => {
+      if (phase !== "opening") return;
+      phase = "encounter";
+      updateCloseGlow();
 
-    if (mode === "jammed") {
-      YomiAudio.setHeartbeat(96);
-    }
-
-    updateStatusLeds();
+      if (currentEncounter.kind === "threat_sprint") {
+        window.YomiAudio.deadSilence(1450);
+        setTimeout(() => {
+          if (phase === "encounter") {
+            window.YomiAudio.playSprintSteps(1.12);
+            window.YomiAudio.setHeartbeat(124);
+          }
+        }, 1480);
+      } else if (currentEncounter.kind === "threat_flicker") {
+        window.YomiAudio.setHeartbeat(92);
+      } else if (currentEncounter.kind === "chase") {
+        window.YomiAudio.playSprintSteps(0.92);
+        window.YomiAudio.setHeartbeat(98);
+      }
+    }, 640);
   }
 
-  function triggerBlackout(ms = 340, onDark = null) {
-    blackoutActive = true;
-    flickerLayer.style.opacity = "0.98";
-    YomiAudio.playFlickerSnap();
-    setTimeout(() => {
-      if (onDark) onDark();
-    }, Math.floor(ms * 0.45));
-    setTimeout(() => {
-      blackoutActive = false;
-      flickerLayer.style.opacity = "0";
-    }, ms);
+  function applyDelta(d) {
+    if (!d) return;
+    state.surreal = clamp(state.surreal + (d.surreal || 0), -1, 1);
+    state.mood = clamp(state.mood + (d.mood || 0), -1, 1);
+    state.liminal = clamp(state.liminal + (d.liminal || 0), 0, 1);
   }
 
-  function finishFloorClosed() {
-    if (phase !== "open" && phase !== "closing") return;
+  function recordVisit(enc, outcome) {
+    if (!Array.isArray(state.visits)) state.visits = [];
+    state.visits.push({
+      floor: state.floor,
+      id: enc.id,
+      kind: enc.kind,
+      outcome,
+      surreal: Number(state.surreal.toFixed(2)),
+      mood: Number(state.mood.toFixed(2)),
+      liminal: Number(state.liminal.toFixed(2)),
+    });
+    if (state.visits.length > 60) state.visits.shift();
+  }
+
+  function closeDoorsAndResolve(closedByPlayer) {
+    if (phase !== "encounter") return;
     phase = "closing";
-    if (delayTimer) { clearTimeout(delayTimer); delayTimer = null; }
+    delayPending = false;
+    updateCloseGlow();
+    window.YomiAudio.setHeartbeat(0);
+    window.YomiAudio.playDoorSlide(0.8, 1.05);
     doorTarget = 0;
-    YomiAudio.playDoorSlide(0.75, 1.08);
-    YomiAudio.setHeartbeat(0);
-    setCloseButtonVisual("locked");
 
-    if (currentEncounter && currentEncounter.denyCue) {
-      showWhisper(currentEncounter.denyCue, 2200);
-    }
-    shiftDream(currentEncounter && currentEncounter.deltaDeny);
-    state.floor++;
-    saveState();
-
-    setTimeout(() => {
-      if (phase === "closing") beginDescent();
-    }, 900);
-  }
-
-  function resolveVisitorEntered() {
-    if (phase !== "open") return;
     const enc = currentEncounter;
+    let outcome = "closed";
 
-    if (enc.kind === "helpful") {
-      state.smoothBtn = Math.min(3, state.smoothBtn + 1);
-      state.ward = Math.min(2, state.ward + 1);
-      state.curse = Math.max(0, state.curse - 1);
-      showWhisper(enc.allowCue, 2600);
-      shiftDream(enc.deltaAllow);
-      closeAndContinue();
-    } else if (enc.kind === "tricky") {
-      state.curse = Math.min(3, state.curse + 1);
-      showWhisper(enc.allowCue, 2800);
-      shiftDream(enc.deltaAllow);
-      triggerBlackout(260);
-      closeAndContinue();
-    } else if (enc.kind === "liminal") {
-      showWhisper(enc.allowCue, 2600);
-      shiftDream(enc.deltaAllow);
-      closeAndContinue();
-    } else if (enc.kind === "pleasant") {
-      state.curse = Math.max(0, state.curse - 1);
-      showWhisper(enc.allowCue, 2600);
-      shiftDream(enc.deltaAllow);
-      closeAndContinue();
+    if (enc.kind === "chase") {
+      if (closedByPlayer) {
+        if (chaseHumanSaved) {
+          outcome = "rescued";
+          state.rescued += 1;
+          state.protection = Math.min(2, state.protection + 1);
+          applyDelta(enc.deltaRescue);
+          window.YomiAudio.playThud();
+        } else {
+          outcome = "denied_early";
+          applyDelta(enc.deltaEarly);
+        }
+      }
+    } else if (closedByPlayer) {
+      outcome = "denied";
+      applyDelta(enc.deltaDeny);
+      if (enc.kind === "threat_flicker" || enc.kind === "threat_sprint") {
+        window.YomiAudio.playThud();
+      }
     } else {
-      if (state.ward > 0) {
-        state.ward--;
-        saveState();
-        updateStatusLeds();
-        shakeAmp = 12;
-        YomiAudio.playThud();
-        showWhisper("Dein Schutz bricht — die Tür reißt sich zu!", 2400);
-        shiftDream({ surreal: 0.25, mood: -0.25, liminal: 0.1 });
-        closeAndContinue();
-      } else {
-        triggerRunCollapse();
+      outcome = "allowed";
+      if (enc.kind === "helpful") {
+        state.rescued += 1;
+        state.protection = Math.min(2, state.protection + 1);
+        showPresencePass();
+        applyDelta(enc.deltaAllow);
+      } else if (enc.kind === "tricky") {
+        state.curse = Math.min(3, state.curse + 1);
+        showPresencePass();
+        applyDelta(enc.deltaAllow);
+      } else if (enc.kind === "liminal" || enc.kind === "pleasant") {
+        applyDelta(enc.deltaAllow);
       }
     }
-  }
 
-  function closeAndContinue() {
-    phase = "closing";
-    doorTarget = 0;
-    YomiAudio.playDoorSlide(0.8, 1.0);
-    YomiAudio.setHeartbeat(0);
-    setCloseButtonVisual("locked");
-    state.floor++;
+    recordVisit(enc, outcome);
     saveState();
+
     setTimeout(() => {
-      if (phase === "closing") beginDescent();
+      if (phase !== "closing") return;
+      flickerLayer.style.opacity = "0";
+      beginDescent();
     }, 1050);
   }
 
-  function triggerRunCollapse() {
-    phase = "dream_transition";
-    if (delayTimer) { clearTimeout(delayTimer); delayTimer = null; }
-    setSideView(false);
-    YomiAudio.setHeartbeat(0);
-    YomiAudio.setAmbience("none");
-    YomiAudio.setMotor(false);
-    YomiAudio.playThud();
-    flickerLayer.style.opacity = "1";
-    hud.classList.add("hidden");
+  function triggerCaught() {
+    if (phase !== "encounter") return;
+    if (state.protection > 0) {
+      state.protection -= 1;
+      window.YomiAudio.playThud();
+      flickerLayer.style.opacity = "0.9";
+      setTimeout(() => { flickerLayer.style.opacity = "0"; }, 180);
+      closeDoorsAndResolve(true);
+      return;
+    }
 
-    state.run++;
-    state.floor = 1;
-    state.surreal = clamp(state.surreal + 0.18, -1, 1);
+    phase = "blackout_end";
+    window.YomiAudio.setHeartbeat(0);
+    window.YomiAudio.playThud();
+    window.YomiAudio.stopAmbience();
+    flickerLayer.style.opacity = "1";
+    recordVisit(currentEncounter, "caught");
+
+    state.run += 1;
+    state.floor = 0;
+    state.curse = 0;
+    state.surreal = clamp(state.surreal + 0.14, -1, 1);
     state.mood = clamp(state.mood - 0.12, -1, 1);
-    floorIndexInRun = 0;
     saveState();
 
     setTimeout(() => {
+      setView("front");
       drawDreamScale();
       dreamRunEl.textContent = "FAHRT " + String(state.run).padStart(2, "0");
       const sCode = String(Math.round((state.surreal + 1) * 50)).padStart(2, "0");
@@ -486,13 +553,12 @@
       setTimeout(() => {
         dreamScreen.classList.add("hidden");
         flickerLayer.style.opacity = "0";
-        hud.classList.remove("hidden");
         doorOpenAmount = 0;
         doorTarget = 0;
         applyDoorPositions();
         beginDescent();
       }, 2700);
-    }, 900);
+    }, 850);
   }
 
   function drawDreamScale() {
@@ -514,7 +580,7 @@
     c.beginPath(); c.moveTo(10, h / 2); c.lineTo(w - 10, h / 2); c.stroke();
 
     const ringR = 24 + state.liminal * 82;
-    c.strokeStyle = "rgba(110, 210, 215, 0.4)";
+    c.strokeStyle = "rgba(110, 210, 215, 0.42)";
     c.setLineDash([4, 4]);
     c.beginPath();
     c.arc(w / 2, h / 2, ringR, 0, Math.PI * 2);
@@ -530,245 +596,510 @@
 
     const grad = c.createRadialGradient(px, py, 1, px, py, 18);
     grad.addColorStop(0, "rgba(255, 55, 48, 1)");
-    grad.addColorStop(0.4, "rgba(255, 40, 35, 0.5)");
-    grad.addColorStop(1, "rgba(255, 40, 35, 0)");
+    grad.addColorStop(1, "rgba(255, 55, 48, 0)");
     c.fillStyle = grad;
-    c.beginPath();
-    c.arc(px, py, 18, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.arc(px, py, 18, 0, Math.PI * 2); c.fill();
+  }
 
-    c.fillStyle = "#ff4038";
-    c.beginPath();
-    c.arc(px, py, 3.5, 0, Math.PI * 2);
-    c.fill();
+  function pressFeedback(el, ms = 110) {
+    el.classList.add("pressed");
+    setTimeout(() => el.classList.remove("pressed"), ms);
   }
 
   function handleClosePress() {
-    if (phase !== "open") return;
-    if (sideOpen) {
-      setSideView(false);
+    window.YomiAudio.ensure();
+    pressFeedback(btnClose, 95);
+    if (phase !== "encounter") {
+      window.YomiAudio.playButtonClick(false);
+      return;
+    }
+    if (powerDown) {
+      window.YomiAudio.playButtonClick(true);
       return;
     }
 
     const now = performance.now();
-    if (powerDown) {
-      YomiAudio.playButtonClick(true);
-      showWhisper("Kein Strom — nach rechts zum Not-Hebel!", 1800);
-      return;
-    }
-    if (now < forcedWaitUntil) {
-      YomiAudio.playButtonClick(true);
+    if (now - lastPressTs < 240) state.panicCount += 1;
+    lastPressTs = now;
+
+    if (currentEncounter.kind === "chase" && !chaseHumanSaved) {
+      window.YomiAudio.playButtonClick(false);
+      closeDoorsAndResolve(true);
       return;
     }
 
     const mode = currentEncounter._effectiveMode;
-
-    if (mode === "normal") {
-      YomiAudio.playButtonClick(false);
-      finishFloorClosed();
-    } else if (mode === "delayed") {
-      YomiAudio.playButtonClick(true);
-      if (!delayTimer) {
-        setCloseButtonVisual("delayed");
-        showWhisper("Knopf reagiert verzögert …", 1500);
-        delayTimer = setTimeout(() => {
-          delayTimer = null;
-          if (phase === "open") finishFloorClosed();
-        }, 1450);
-      }
-    } else if (mode === "jammed") {
-      tapsDone++;
-      YomiAudio.playButtonClick(true);
-      shakeAmp = 4.5;
+    if (mode === "jammed") {
+      tapsDone += 1;
+      window.YomiAudio.playButtonClick(true);
       const ratio = clamp(tapsDone / tapsNeeded, 0, 1);
-      doorTarget = 1 - ratio * 0.85;
-      YomiAudio.setHeartbeat(104 + Math.round(ratio * 58));
-      setCloseButtonVisual("jammed");
-
+      doorTarget = 1 - ratio * 0.42;
       if (tapsDone >= tapsNeeded) {
-        finishFloorClosed();
+        closeDoorsAndResolve(true);
       }
+    } else if (mode === "delayed") {
+      window.YomiAudio.playButtonClick(false);
+      if (!delayPending) {
+        delayPending = true;
+        updateCloseGlow();
+        setTimeout(() => {
+          if (phase === "encounter") closeDoorsAndResolve(true);
+        }, 1250);
+      }
+    } else {
+      window.YomiAudio.playButtonClick(false);
+      closeDoorsAndResolve(true);
     }
   }
 
-  btnLever.addEventListener("click", () => {
-    YomiAudio.playLeverClank();
+  btnClose.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    handleClosePress();
+  });
+
+  floorBtns.forEach((b) => {
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      window.YomiAudio.ensure();
+      pressFeedback(b, 160);
+      window.YomiAudio.playButtonClick(false);
+    });
+  });
+
+  btnLever.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    window.YomiAudio.ensure();
+    window.YomiAudio.playLeverClank();
+    btnLever.classList.add("pulled");
+    setTimeout(() => btnLever.classList.remove("pulled"), 220);
     if (powerDown) {
       powerDown = false;
-      updateStatusLeds();
-      const mode = (currentEncounter && currentEncounter._effectiveMode) || "normal";
-      setCloseButtonVisual(mode === "jammed" ? "jammed" : mode === "delayed" ? "delayed" : "ready");
-      showWhisper("Strom wieder da — zurück zur Tür!", 1800);
-      setTimeout(() => {
-        if (sideOpen && phase === "open") setSideView(false);
-      }, 650);
-    } else {
-      showWhisper("Hebel sitzt fest.", 1300);
+      btnLever.classList.remove("alert");
+      flickerLayer.style.opacity = "0";
+      updateElevatorMutation();
+      updateCloseGlow();
     }
   });
 
-  btnMirror.addEventListener("click", () => {
-    YomiAudio.playFlickerSnap();
-    shiftDream({ surreal: 0.14, liminal: 0.16 });
-    triggerBlackout(220);
-    showWhisper("Im Spiegel bewegt sich etwas einen Takt zu spät.", 2200);
+  btnMirror.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    window.YomiAudio.ensure();
+    window.YomiAudio.playWhisperGlass();
+    flickerLayer.style.opacity = "0.65";
+    setTimeout(() => { flickerLayer.style.opacity = powerDown ? "0.52" : "0"; }, 110);
+    state.surreal = clamp(state.surreal + 0.04, -1, 1);
   });
 
-  tabSide.addEventListener("click", () => {
-    if (phase === "open" || phase === "descending") setSideView(true);
-  });
-  tabFront.addEventListener("click", () => setSideView(false));
-  btnClose.addEventListener("click", handleClosePress);
-
-  let touchStartX = 0;
-  let touchStartY = 0;
-  document.addEventListener("touchstart", (e) => {
-    if (e.touches.length !== 1) return;
+  stage.addEventListener("touchstart", (e) => {
+    if (!e.touches.length) return;
     touchStartX = e.touches[0].clientX;
     touchStartY = e.touches[0].clientY;
   }, { passive: true });
 
-  document.addEventListener("touchend", (e) => {
-    if (phase !== "open" && phase !== "descending") return;
+  stage.addEventListener("touchend", (e) => {
+    if (phase === "title" || phase === "blackout_end" || !e.changedTouches.length) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = Math.abs(t.clientY - touchStartY);
-    if (Math.abs(dx) > 48 && dy < 80) {
-      if (dx < 0 && !sideOpen) setSideView(true);
-      else if (dx > 0 && sideOpen) setSideView(false);
+    if (Math.abs(dx) < 52 || dy > Math.abs(dx) * 0.9) return;
+
+    if (dx < 0) {
+      if (viewPos === "map") setView("front");
+      else if (viewPos === "front") setView("side");
+    } else {
+      if (viewPos === "side") setView("front");
+      else if (viewPos === "front") setView("map");
     }
   }, { passive: true });
 
   btnStart.addEventListener("click", () => {
-    YomiAudio.ensure();
+    window.YomiAudio.ensure();
     titleScreen.classList.add("hidden");
-    hud.classList.remove("hidden");
-    updateElevatorMutation();
-    updateStatusLeds();
     beginDescent();
   });
+
+  function applyDoorPositions() {
+    const pct = doorOpenAmount * 96;
+    doorLeft.style.transform = "translateX(" + (-pct).toFixed(2) + "%)";
+    doorRight.style.transform = "translateX(" + pct.toFixed(2) + "%)";
+    window.YomiAudio.setDoorOpen(doorOpenAmount);
+  }
 
   function tick(ts) {
     const dt = Math.min(0.05, (ts - (lastFrameTs || ts)) / 1000);
     lastFrameTs = ts;
 
-    if (phase === "open" && currentEncounter && currentEncounter._effectiveMode === "jammed" && tapsDone > 0 && tapsDone < tapsNeeded) {
-      doorTarget = Math.min(1, doorTarget + dt * 0.14);
-    }
-    const doorSpeed = phase === "closing" ? 3.2 : 2.3;
-    doorOpenAmount += (doorTarget - doorOpenAmount) * Math.min(1, dt * doorSpeed * 3.2);
-    if (Math.abs(doorTarget - doorOpenAmount) < 0.002) doorOpenAmount = doorTarget;
-    applyDoorPositions();
-
-    if (phase === "open" && forcedWaitUntil > 0 && ts >= forcedWaitUntil && !powerDown) {
-      forcedWaitUntil = 0;
-      const mode = currentEncounter._effectiveMode;
-      setCloseButtonVisual(mode === "jammed" ? "jammed" : mode === "delayed" ? "delayed" : "ready");
+    const doorSpeed = phase === "closing" ? 3.2 : 2.25;
+    if (Math.abs(doorTarget - doorOpenAmount) > 0.002) {
+      const dir = Math.sign(doorTarget - doorOpenAmount);
+      doorOpenAmount = clamp(doorOpenAmount + dir * doorSpeed * dt, 0, 1);
+      if (dir > 0 && doorOpenAmount > doorTarget) doorOpenAmount = doorTarget;
+      if (dir < 0 && doorOpenAmount < doorTarget) doorOpenAmount = doorTarget;
+      applyDoorPositions();
     }
 
-    if (phase === "open" && currentEncounter) {
-      const lookAwayMult = sideOpen ? 1.85 : 1.0;
+    if (phase === "encounter" && currentEncounter) {
+      const lookAwayMult = lookingAway() ? 1.85 : 1.0;
       const step = (dt * 1000 * lookAwayMult) / currentEncounter.durationMs;
-      approachProgress = Math.min(1, approachProgress + step);
+      encounterProgress = clamp(encounterProgress + step, 0, 1);
 
-      if (currentEncounter.kind === "threat_flicker") {
-        flickerCooldown -= dt * 1000 * (sideOpen ? 1.5 : 1.0);
-        if (flickerCooldown <= 0 && threatStage < 2) {
-          flickerCooldown = 2100 + Math.random() * 900;
-          triggerBlackout(340, () => {
-            if (phase !== "open") return;
-            threatStage++;
-            if (threatStage === 2) {
-              setSceneMedia(currentEncounter, true);
-              showWhisper("Es steht direkt vor dem Türspalt!", 1600);
-            }
-          });
+      if (currentEncounter.kind === "chase") {
+        if (!chaseHumanSaved && encounterProgress >= (currentEncounter.rescueAt || 0.50)) {
+          chaseHumanSaved = true;
+          showPresencePass();
+          updateCloseGlow();
         }
-      } else if (currentEncounter.kind === "threat_sprint") {
-        if (approachProgress > 0.42 && threatStage < 2) {
-          threatStage = 2;
-          setSceneMedia(currentEncounter, true);
-          shakeAmp = 7;
+        if (chaseHumanSaved && !chaseSprintFired && encounterProgress >= (currentEncounter.rescueAt || 0.50) + 0.06) {
+          chaseSprintFired = true;
+          window.YomiAudio.playSprintSteps(1.22);
+          window.YomiAudio.setHeartbeat(132);
         }
       }
 
-      if (!blackoutActive && currentEncounter.kind !== "pleasant") {
-        const curseProb = state.curse > 0 ? 0.032 : 0.011;
-        if (Math.random() < curseProb) {
-          flickerLayer.style.opacity = String(0.18 + Math.random() * 0.34);
+      if (currentEncounter.kind === "threat_flicker") {
+        if (encounterProgress > 0.44 && lastFlickerStep < 1) {
+          lastFlickerStep = 1;
+          window.YomiAudio.playFlickerSnap();
+          flickerLayer.style.opacity = "0.96";
           setTimeout(() => {
-            if (!blackoutActive && phase === "open") flickerLayer.style.opacity = "0";
-          }, 70 + Math.random() * 90);
+            applySceneMedia(currentEncounter, true);
+            flickerLayer.style.opacity = powerDown ? "0.52" : "0";
+            window.YomiAudio.playWhisperGlass();
+          }, 150);
         }
+      } else if (currentEncounter.kind === "threat_sprint" && encounterProgress > 0.52 && lastFlickerStep < 1) {
+        lastFlickerStep = 1;
+        applySceneMedia(currentEncounter, true);
       }
 
-      const swayX = Math.sin(ts * 0.0011) * 4;
-      const swayY = Math.cos(ts * 0.00085) * 3;
-      let zoom = 1.0;
-      if (currentEncounter.kind === "threat_flicker") {
-        zoom = threatStage === 0 ? 1.0 : threatStage === 1 ? 1.16 : 1.06;
-      } else if (currentEncounter.kind === "liminal" || currentEncounter.kind === "pleasant") {
-        zoom = 1.0 + approachProgress * 0.06;
-      } else {
-        zoom = 1.0 + approachProgress * 0.19;
+      if (!powerDown && Math.random() < (state.curse > 0 ? 0.028 : 0.008)) {
+        flickerLayer.style.opacity = "0.38";
+        setTimeout(() => { if (!powerDown && phase === "encounter") flickerLayer.style.opacity = "0"; }, 55);
       }
+
+      const zoom = 1.0 + encounterProgress * (
+        currentEncounter.kind === "threat_sprint" || (currentEncounter.kind === "chase" && chaseHumanSaved) ? 0.16 : 0.075
+      );
+      const swayX = Math.sin(ts * 0.0011) * 3.5;
+      const swayY = Math.cos(ts * 0.00085) * 2.5;
+      const shakeAmp = (currentEncounter.kind === "threat_sprint" || (currentEncounter.kind === "chase" && chaseHumanSaved))
+        ? encounterProgress * 4.5 : 0;
       const shakeX = shakeAmp > 0.1 ? (Math.random() - 0.5) * shakeAmp : 0;
       const shakeY = shakeAmp > 0.1 ? (Math.random() - 0.5) * shakeAmp : 0;
-      shakeAmp *= Math.pow(0.05, dt);
+      sceneImg.style.transform =
+        "translate(" + (swayX + shakeX).toFixed(1) + "px, " + (swayY + shakeY).toFixed(1) + "px) scale(" + zoom.toFixed(3) + ")";
 
-      const mediaEl = sceneVideo.classList.contains("hidden") ? sceneImg : sceneVideo;
-      mediaEl.style.transform =
-        "translate3d(" + (swayX + shakeX).toFixed(1) + "px, " + (swayY + shakeY).toFixed(1) + "px, 0) scale(" + zoom.toFixed(4) + ")";
-
-      if (approachProgress >= 1) {
-        resolveVisitorEntered();
+      if (encounterProgress >= 1) {
+        const lethal =
+          currentEncounter.kind === "threat_flicker" ||
+          currentEncounter.kind === "threat_sprint" ||
+          currentEncounter.kind === "chase";
+        if (lethal) {
+          triggerCaught();
+        } else {
+          closeDoorsAndResolve(false);
+        }
       }
     } else if (phase === "descending") {
-      const vx = (Math.random() - 0.5) * 1.4;
-      const vy = Math.sin(ts * 0.025) * 1.1;
-      elevatorFrame.style.transform = "translate3d(" + vx.toFixed(1) + "px, " + vy.toFixed(1) + "px, 0)";
-    } else {
-      elevatorFrame.style.transform = "translate3d(0,0,0)";
+      const vy = Math.sin(ts * 0.028) * 1.4;
+      sceneImg.style.transform = "translate(0px, " + vy.toFixed(1) + "px) scale(1.02)";
     }
 
     requestAnimationFrame(tick);
   }
 
+  function mulberry32(a) {
+    return function () {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getMetalTexture() {
+    const img = elevatorFrame;
+    if (!img || !img.complete || !img.naturalWidth) return null;
+    const cv = document.createElement("canvas");
+    cv.width = 64;
+    cv.height = 256;
+    const g = cv.getContext("2d");
+    g.drawImage(img, 82, 240, 64, 512, 0, 0, 64, 256);
+    return cv;
+  }
+
+  function drawFloorMap() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = stage.getBoundingClientRect();
+    const W = Math.round(rect.width * dpr);
+    const H = Math.round(rect.height * dpr);
+    if (!W || !H) return;
+    if (mapCanvas.width !== W || mapCanvas.height !== H) {
+      mapCanvas.width = W;
+      mapCanvas.height = H;
+    }
+    const c = mapCanvas.getContext("2d");
+    c.clearRect(0, 0, W, H);
+
+    const tex = getMetalTexture();
+    if (tex) {
+      const pat = c.createPattern(tex, "repeat");
+      c.fillStyle = pat;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = "rgba(6, 9, 10, 0.56)";
+      c.fillRect(0, 0, W, H);
+    } else {
+      c.fillStyle = "#111517";
+      c.fillRect(0, 0, W, H);
+    }
+
+    c.strokeStyle = "rgba(0, 0, 0, 0.68)";
+    c.lineWidth = 2 * dpr;
+    [W * 0.09, W * 0.91].forEach((x) => {
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+    });
+
+    const lg = c.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "rgba(195, 215, 212, 0.14)");
+    lg.addColorStop(0.28, "rgba(120, 140, 138, 0.03)");
+    lg.addColorStop(1, "rgba(0, 0, 0, 0.62)");
+    c.fillStyle = lg;
+    c.fillRect(0, 0, W, H);
+
+    const px = W * 0.11, py = H * 0.065, pw = W * 0.78, ph = H * 0.87;
+    c.fillStyle = "rgba(0, 0, 0, 0.72)";
+    c.fillRect(px - 5 * dpr, py - 5 * dpr, pw + 10 * dpr, ph + 10 * dpr);
+
+    const plate = c.createLinearGradient(px, py, px + pw, py + ph);
+    plate.addColorStop(0, "#14191b");
+    plate.addColorStop(0.5, "#0d1113");
+    plate.addColorStop(1, "#090c0e");
+    c.fillStyle = plate;
+    c.fillRect(px, py, pw, ph);
+
+    c.strokeStyle = "rgba(148, 160, 158, 0.32)";
+    c.lineWidth = 2 * dpr;
+    c.strokeRect(px, py, pw, ph);
+
+    [[px + 11 * dpr, py + 11 * dpr], [px + pw - 11 * dpr, py + 11 * dpr],
+     [px + 11 * dpr, py + ph - 11 * dpr], [px + pw - 11 * dpr, py + ph - 11 * dpr]].forEach(([sx, sy]) => {
+      const sg = c.createRadialGradient(sx - dpr, sy - dpr, 0.5, sx, sy, 4.5 * dpr);
+      sg.addColorStop(0, "#8e9694");
+      sg.addColorStop(1, "#1e2223");
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(sx, sy, 4.5 * dpr, 0, Math.PI * 2); c.fill();
+    });
+
+    c.strokeStyle = "rgba(160, 180, 178, 0.045)";
+    c.lineWidth = 1;
+    for (let gx = px + pw * 0.16; gx < px + pw; gx += pw * 0.16) {
+      c.beginPath(); c.moveTo(gx, py + 24 * dpr); c.lineTo(gx, py + ph - 20 * dpr); c.stroke();
+    }
+
+    const visits = Array.isArray(state.visits) ? state.visits : [];
+    const currentDepth = Math.max(1, state.floor || 1);
+    const maxRows = 11;
+    const topY = py + ph * 0.075;
+    const botY = py + ph * 0.935;
+    const stepY = (botY - topY) / (maxRows - 1);
+    const cx = px + pw * 0.50;
+
+    const COL_MAIN = "rgba(215, 224, 220, 0.72)";
+    const COL_LEFT_WARM = "rgba(232, 168, 84, 0.78)";
+    const COL_RIGHT_LIM = "rgba(96, 214, 212, 0.78)";
+    const COL_RIGHT_DARK = "rgba(225, 58, 52, 0.82)";
+    const COL_DIM = "rgba(130, 144, 142, 0.18)";
+
+    function subwayBranch(x0, y0, x1, y1, color, lit) {
+      const dx = x1 - x0;
+      const diag = Math.min(Math.abs(dx), (y1 - y0) * 0.45);
+      const midY = y0 + diag;
+      c.save();
+      c.strokeStyle = lit ? color : COL_DIM;
+      c.lineWidth = (lit ? 3.2 : 1.8) * dpr;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      if (lit) {
+        c.shadowColor = color;
+        c.shadowBlur = 7 * dpr;
+      }
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x0 + Math.sign(dx) * diag, midY);
+      c.lineTo(x1, midY);
+      c.lineTo(x1, y1);
+      c.stroke();
+      c.restore();
+    }
+
+    function stationDot(x, y, col, active, isCurrent, label) {
+      const r = (isCurrent ? 6.2 : active ? 4.6 : 3.2) * dpr;
+      if (isCurrent) {
+        const g = c.createRadialGradient(x, y, 0, x, y, r * 3.4);
+        g.addColorStop(0, "rgba(255, 52, 44, 0.85)");
+        g.addColorStop(1, "rgba(255, 52, 44, 0)");
+        c.fillStyle = g;
+        c.beginPath(); c.arc(x, y, r * 3.4, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = isCurrent ? "#ff3b30" : active ? "#0e1214" : "#151a1c";
+      c.strokeStyle = isCurrent ? "#ffd2cc" : active ? col : "rgba(135, 148, 146, 0.32)";
+      c.lineWidth = (active || isCurrent ? 2.2 : 1.2) * dpr;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      if (label) {
+        c.font = "700 " + Math.round(9.5 * dpr) + 'px "Courier New", monospace';
+        c.fillStyle = isCurrent ? "rgba(255, 110, 100, 0.95)" : active ? "rgba(208, 218, 214, 0.78)" : "rgba(135, 148, 146, 0.28)";
+        c.textAlign = "center";
+        c.fillText(label, x, y - 9 * dpr);
+      }
+    }
+
+    const visitByFloor = {};
+    for (const v of visits) visitByFloor[v.floor] = v;
+
+    for (let i = 0; i < maxRows - 1; i++) {
+      const y0 = topY + i * stepY;
+      const y1 = topY + (i + 1) * stepY;
+      const lit = (i + 1) < currentDepth;
+      c.save();
+      c.strokeStyle = lit ? COL_MAIN : COL_DIM;
+      c.lineWidth = (lit ? 3.4 : 2.0) * dpr;
+      if (lit) { c.shadowColor = "rgba(215, 224, 220, 0.35)"; c.shadowBlur = 5 * dpr; }
+      c.beginPath(); c.moveTo(cx, y0); c.lineTo(cx, y1); c.stroke();
+      c.restore();
+    }
+
+    const rnd = mulberry32(4401 + state.run * 31);
+    const branchNodes = [];
+
+    for (let i = 0; i < maxRows - 1; i++) {
+      const depth = i + 1;
+      const y0 = topY + i * stepY;
+      const y1 = topY + Math.min(maxRows - 1, i + 1.55) * stepY;
+      const v = visitByFloor[depth];
+
+      if (i % 2 === 0 || (v && (v.kind === "helpful" || v.kind === "pleasant" || v.outcome === "rescued"))) {
+        const lx = cx - pw * (0.20 + (i % 3) * 0.06);
+        const litL = Boolean(v && (v.kind === "helpful" || v.kind === "pleasant" || v.outcome === "rescued"));
+        subwayBranch(cx, y0, lx, y1, COL_LEFT_WARM, litL);
+        branchNodes.push({ x: lx, y: y1, col: COL_LEFT_WARM, lit: litL });
+        if (i >= 2 && i < maxRows - 3 && rnd() < 0.65) {
+          const lx2 = Math.max(px + 22 * dpr, lx - pw * 0.11);
+          const y2 = Math.min(botY, y1 + stepY * 1.25);
+          subwayBranch(lx, y1, lx2, y2, COL_LEFT_WARM, litL && state.mood > 0.1);
+          branchNodes.push({ x: lx2, y: y2, col: COL_LEFT_WARM, lit: litL && state.mood > 0.1 });
+        }
+      }
+
+      if (i % 2 === 1 || (v && (v.kind === "liminal" || v.kind === "tricky" || v.kind === "threat_flicker" || v.kind === "threat_sprint"))) {
+        const isLim = (v && v.kind === "liminal") || (!v && i % 4 === 1);
+        const rx = cx + pw * (isLim ? 0.22 : 0.30);
+        const colR = isLim ? COL_RIGHT_LIM : COL_RIGHT_DARK;
+        const litR = Boolean(v && (v.kind === "liminal" || v.kind === "tricky" || v.kind === "threat_flicker" || v.kind === "threat_sprint" || v.outcome === "caught"));
+        subwayBranch(cx, y0, rx, y1, colR, litR);
+        branchNodes.push({ x: rx, y: y1, col: colR, lit: litR });
+        if (i >= 1 && i < maxRows - 3 && rnd() < 0.7) {
+          const rx2 = Math.min(px + pw - 22 * dpr, rx + pw * 0.10);
+          const y2 = Math.min(botY, y1 + stepY * 1.3);
+          subwayBranch(rx, y1, rx2, y2, colR, litR);
+          branchNodes.push({ x: rx2, y: y2, col: colR, lit: litR });
+        }
+      }
+    }
+
+    for (const bn of branchNodes) {
+      stationDot(bn.x, bn.y, bn.col, bn.lit, false, null);
+    }
+
+    for (let i = 0; i < maxRows; i++) {
+      const depth = i + 1;
+      const y = topY + i * stepY;
+      const isCur = depth === Math.min(currentDepth, maxRows);
+      const active = depth <= currentDepth;
+      const lbl = depth === maxRows ? "B?" : (depth === 1 || depth === currentDepth || depth % 3 === 0 ? "B" + depth : null);
+      stationDot(cx, y, COL_MAIN, active, isCur, lbl);
+    }
+
+    c.fillStyle = "rgba(255, 65, 58, 0.45)";
+    c.beginPath();
+    c.moveTo(cx - 6 * dpr, botY + 12 * dpr);
+    c.lineTo(cx + 6 * dpr, botY + 12 * dpr);
+    c.lineTo(cx, botY + 21 * dpr);
+    c.closePath();
+    c.fill();
+
+    const gg = c.createLinearGradient(px, py, px + pw * 0.85, py + ph * 0.55);
+    gg.addColorStop(0, "rgba(215, 232, 228, 0.09)");
+    gg.addColorStop(0.32, "rgba(215, 232, 228, 0.02)");
+    gg.addColorStop(0.68, "rgba(0, 0, 0, 0)");
+    gg.addColorStop(1, "rgba(180, 200, 198, 0.05)");
+    c.fillStyle = gg;
+    c.fillRect(px, py, pw, ph);
+
+    const rs = mulberry32(91);
+    c.strokeStyle = "rgba(205, 218, 214, 0.09)";
+    c.lineWidth = 1;
+    for (let k = 0; k < 12; k++) {
+      const x0 = px + rs() * pw;
+      const y0 = py + rs() * ph;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x0 + (rs() - 0.5) * 32 * dpr, y0 + (rs() - 0.5) * 44 * dpr);
+      c.stroke();
+    }
+
+    const vg = c.createRadialGradient(W / 2, H * 0.45, W * 0.25, W / 2, H * 0.5, H * 0.72);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(0,0,0,0.62)");
+    c.fillStyle = vg;
+    c.fillRect(0, 0, W, H);
+  }
+
+  window.addEventListener("resize", () => {
+    if (viewPos === "map") drawFloorMap();
+  });
+
   window.__yomiDebug = {
-    getState: () => ({
-      phase,
-      sideOpen,
-      floor: state.floor,
-      run: state.run,
-      encounter: currentEncounter && currentEncounter.id,
-      tapsDone,
-      tapsNeeded,
-      powerDown,
-      surreal: state.surreal,
-      mood: state.mood,
-      liminal: state.liminal,
-    }),
-    forceCollapse: () => triggerRunCollapse(),
-    jumpEncounter: (id, useNear = false) => {
-      const enc = ENCOUNTERS.find((e) => e.id === id);
-      if (!enc) return;
-      currentEncounter = enc;
-      phase = "open";
-      approachProgress = 0.2;
-      threatStage = useNear ? 2 : 0;
-      tapsDone = 0;
-      tapsNeeded = enc.tapsRequired || 12;
-      enc._effectiveMode = enc.closeMode;
-      powerDown = Boolean(enc.needsPowerReset && !useNear);
-      forcedWaitUntil = 0;
-      doorOpenAmount = 1;
-      doorTarget = 1;
+    getState: () => ({ phase, viewPos, doorOpenAmount, encounterProgress, chaseHumanSaved, state }),
+    setView: (v) => setView(v),
+    setDoors: (amt) => {
+      doorOpenAmount = clamp(amt, 0, 1);
+      doorTarget = doorOpenAmount;
       applyDoorPositions();
-      ledFloor.textContent = formatFloorLabel(state.floor);
-      setSceneMedia(enc, useNear);
-      setCloseButtonVisual(powerDown ? "locked" : enc.closeMode === "jammed" ? "jammed" : enc.closeMode === "delayed" ? "delayed" : "ready");
-      updateStatusLeds();
-      showWhisper(enc.cue, 4000);
+    },
+    forceEncounter: (id, openAmt = 1) => {
+      const enc = ENCOUNTERS.find((e) => e.id === id);
+      if (!enc) return false;
+      titleScreen.classList.add("hidden");
+      dreamScreen.classList.add("hidden");
+      shaftVeil.classList.remove("active");
+      currentEncounter = Object.assign({}, enc);
+      currentEncounter._effectiveMode = enc.closeMode || "normal";
+      applySceneMedia(currentEncounter, false);
+      phase = "encounter";
+      encounterProgress = 0.25;
+      doorOpenAmount = openAmt;
+      doorTarget = openAmt;
+      applyDoorPositions();
+      ledFloor.textContent = "B" + Math.max(1, state.floor || 1);
+      updateElevatorMutation();
+      updateCloseGlow();
+      return true;
+    },
+    seedMapVisits: () => {
+      state.floor = 6;
+      state.visits = [
+        { floor: 1, id: "chase_woman", kind: "chase", outcome: "rescued" },
+        { floor: 2, id: "oldman_slow", kind: "helpful", outcome: "allowed" },
+        { floor: 3, id: "impostor_guard", kind: "tricky", outcome: "denied" },
+        { floor: 4, id: "wheelchair_empty", kind: "liminal", outcome: "allowed" },
+        { floor: 5, id: "worker_duo", kind: "chase", outcome: "rescued" },
+        { floor: 6, id: "white_ghost", kind: "threat_flicker", outcome: "denied" },
+      ];
+      drawFloorMap();
     },
   };
 
